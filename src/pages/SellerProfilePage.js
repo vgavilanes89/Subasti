@@ -11,6 +11,7 @@ import ReportButton from '../components/ReportButton';
 import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle } from '../data/pageMeta';
+import { isAvailable } from '../lib/availability';
 
 const SellerProfilePage = ({ loc }) => {
     const { id } = useParams();
@@ -66,7 +67,8 @@ const SellerProfilePage = ({ loc }) => {
         buyerReviewsTitle: "Reseñas como Comprador",
     };
 
-    const sellerItems = useMemo(() => items.filter(item => item.sellerId === seller?.id), [items, seller]);
+    // Only what can still be bought, as on the home page.
+    const sellerItems = useMemo(() => items.filter(item => item.sellerId === seller?.id && isAvailable(item)), [items, seller]);
     const { reviews, count, average, loaded, reload } = useReviews(id, 'seller');
     const asBuyer = useReviews(id, 'buyer');
 

@@ -1,0 +1,5 @@
+/* Imported after index.css on purpose: where a Tailwind class and one of our own
+   rules are equally specific, the Tailwind class wins. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

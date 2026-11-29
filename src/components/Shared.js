@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { unavailableLabel } from '../lib/availability';
 
 // --- Constants ---
 export const PLACEHOLDER_IMG = 'https://placehold.co/600x400/e2e8f0/e2e8f0';
@@ -102,6 +103,7 @@ export const ProfilePageItemList = ({ list, emptyMsg, onOpen, onToggleFav, isFav
                         </svg>
                     </button>
                 )}
+                {unavailableLabel(it, loc) && <span className="card-gone">{unavailableLabel(it, loc)}</span>}
                 <div className="p-2">
                     <button type="button" onClick={() => onOpen(it.id)} className="text-sm font-semibold text-gray-800 hover:text-purple-700 text-left line-clamp-2">{it.title}</button>
                 </div>

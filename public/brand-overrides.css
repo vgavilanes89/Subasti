@@ -1,5 +1,5 @@
 /**
- * Subasti brand colors — loads after Tailwind CDN.
+ * Subasti brand colors. Loaded before the app's CSS, hence the !important.
  * Navy = primary (logo ring). Gold = accent (auctions).
  */
 :root {

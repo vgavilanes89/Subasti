@@ -10,6 +10,7 @@ import { normalizeSearch } from '../lib/search';
 import EscrowPanel from '../components/EscrowPanel';
 import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
+import { isAvailable } from '../lib/availability';
 
 const getItemPrice = (item) =>
   item.saleType === 'auc' ? (item.currentBid ?? item.price ?? 0) : (item.price ?? 0);
@@ -120,11 +121,7 @@ const HomePage = ({ loc, categories }) => {
   // Filter out ended auctions and sold-out buy-now listings
   const activeItems = useMemo(() => {
     const now = new Date().getTime();
-    return items.filter(item => {
-      if (item.saleType === 'auc' && item.endAt < now) return false;
-      if (item.saleType === 'buy' && item.quantity <= 0) return false;
-      return true;
-    });
+    return items.filter(item => isAvailable(item, now));
   }, [items]);
 
   const categoryKeys = useMemo(() => Object.keys(categories), [categories]);

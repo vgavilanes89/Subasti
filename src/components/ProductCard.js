@@ -1,16 +1,19 @@
 import React from 'react';
 import { PLACEHOLDER_IMG, CRC, itemCurrency } from './Shared';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
+import { unavailableLabel } from '../lib/availability';
 
 const ProductCard = ({ it, onOpen, loc, onToggleFav, isFav }) => {
     const L = loc === 'en'
         ? { favAdd: 'Add to favorites', favRemove: 'Remove from favorites', currentBid: 'Current Bid', price: 'Price', shipping: 'shipping' }
         : { favAdd: 'Agregar a favoritos', favRemove: 'Quitar de favoritos', currentBid: 'Oferta Actual', price: 'Precio', shipping: 'envío' };
-    
+    const gone = unavailableLabel(it, loc);
+
     return (
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group">
             <div className="relative">
                 <img src={it.image || PLACEHOLDER_IMG} alt={it.title} className="w-full h-48 object-cover rounded-t-lg cursor-pointer" onClick={() => onOpen?.(it.id)} />
+                {gone && <span className="card-gone">{gone}</span>}
                 {onToggleFav && isFav && (
                     <button onClick={(e) => { e.stopPropagation(); onToggleFav(it.id); }} className="absolute top-2 right-2 bg-white/70 backdrop-blur-sm p-1.5 rounded-full text-gray-600 hover:text-red-500 hover:bg-white transition-all" title={isFav(it.id) ? L.favRemove : L.favAdd}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill={isFav(it.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={isFav(it.id) ? 'text-red-500' : ''}>
