@@ -6,7 +6,7 @@ import ChatPanel from './ChatPanel';
 import * as ordersApi from '../api/orders';
 import { fetchMyBids } from '../api/bids';
 import BuyerOffersSection from './BuyerOffersSection';
-import { buyerStatusLabel, orderStatusClass } from '../data/escrow';
+import { buyerStatusLabel, orderStatusClass, releasesAutomatically } from '../data/escrow';
 import EscrowPanel from './EscrowPanel';
 import PayOrderModal from './PayOrderModal';
 import { useEnsureUsers } from '../lib/useEnsureUsers';
@@ -190,7 +190,7 @@ const BuyerOrderCard = ({
                                 {L.fileClaim}
                             </button>
                         ) : (
-                            <p className="text-xs text-gray-500 max-w-[14rem] text-right">{L.claimClosed}</p>
+                            <p className="text-xs text-gray-500 max-w-[14rem] text-right">{releasesAutomatically(order) ? L.claimClosed : L.claimClosedManual}</p>
                         )}
                         {claimOpen && showClaimForm && (
                             <div className="buyer-claim-form">
@@ -299,6 +299,7 @@ const BuyerDashboard = ({
         paidWith: 'Paid with',
         paySuccess: 'Payment recorded! The seller has been notified.',
         receivedSuccess: 'Marked as received. You have 48 hours to release funds or file a claim. If you do neither, the funds are released to the seller automatically.',
+        receivedSuccessManual: 'Marked as received. You have 48 hours to release funds or file a claim. SINPE Móvil payments are not released automatically: Subasti releases them manually.',
         releaseSuccess: 'Funds released to the seller. Thank you!',
         claimSuccess: 'Claim submitted. Subasti will review and email you updates.',
         escrowNotice: 'order(s) need you to release funds or file a claim within 48 hours.',
@@ -316,6 +317,7 @@ const BuyerDashboard = ({
         claimBy: 'Claim or release by',
         claimEnded: 'Claim window ended',
         claimClosed: 'The 48-hour claim window has closed. The funds are released to the seller.',
+        claimClosedManual: 'The 48-hour claim window has closed. Subasti releases SINPE Móvil payments manually.',
         claimFailed: 'We could not send your claim. Please try again.',
         releaseFailed: 'We could not release the funds. The order may have changed; please check it and try again.',
         shipTimeframe: 'Est. delivery',
@@ -377,6 +379,7 @@ const BuyerDashboard = ({
         paidWith: 'Pagado con',
         paySuccess: '¡Pago registrado! El vendedor fue notificado.',
         receivedSuccess: 'Marcado como recibido. Tiene 48 horas para liberar fondos o reclamar. Si no haces ninguna de las dos, los fondos se liberan al vendedor automáticamente.',
+        receivedSuccessManual: 'Marcado como recibido. Tienes 48 horas para liberar los fondos o presentar un reclamo. Los pagos por SINPE Móvil no se liberan automáticamente: Subasti los libera manualmente.',
         releaseSuccess: 'Fondos liberados al vendedor. ¡Gracias!',
         claimSuccess: 'Reclamo enviado. Subasti revisará y le escribirá por correo.',
         escrowNotice: 'pedido(s) requieren liberar fondos o reclamar en 48 horas.',
@@ -394,6 +397,7 @@ const BuyerDashboard = ({
         claimBy: 'Reclamar o liberar antes de',
         claimEnded: 'El plazo de reclamo venció',
         claimClosed: 'El plazo de 48 horas para reclamar ya venció. Los fondos se liberan al vendedor.',
+        claimClosedManual: 'El plazo de 48 horas para reclamar ya venció. Subasti libera manualmente los pagos por SINPE Móvil.',
         claimFailed: 'No pudimos enviar tu reclamo. Inténtalo de nuevo.',
         releaseFailed: 'No pudimos liberar los fondos. El pedido pudo haber cambiado; revísalo e inténtalo de nuevo.',
         shipTimeframe: 'Entrega est.',
@@ -521,7 +525,7 @@ const BuyerDashboard = ({
     const handleConfirmReceived = async (orderId) => {
         const updated = await ordersApi.confirmOrderReceived(orderId);
         setOrders(prev => prev.map(o => (o.id === orderId ? updated : o)));
-        alert(L.receivedSuccess);
+        alert(releasesAutomatically(updated) ? L.receivedSuccess : L.receivedSuccessManual);
     };
 
     const handleReleaseFunds = async (orderId) => {
@@ -543,7 +547,8 @@ const BuyerDashboard = ({
             alert(L.claimSuccess);
             onDone?.();
         } catch (err) {
-            alert(err.message === 'CLAIM_WINDOW_CLOSED' ? L.claimClosed : L.claimFailed);
+            const closed = releasesAutomatically(orders.find(o => o.id === orderId) || {}) ? L.claimClosed : L.claimClosedManual;
+            alert(err.message === 'CLAIM_WINDOW_CLOSED' ? closed : L.claimFailed);
             // Show the order as it really is now.
             ordersApi.fetchBuyerOrders(user.id).then(setOrders).catch(() => {});
         } finally {

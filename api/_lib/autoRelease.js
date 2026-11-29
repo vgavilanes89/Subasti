@@ -1,10 +1,11 @@
 import { createNotification, getUserContact, formatMoney } from './notify.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 
-// Releases the funds of orders whose buyer marked the item received and then
-// neither released nor claimed within the 48 hours.
+// Releases the funds of card orders whose buyer marked the item received and
+// then neither released nor claimed within the 48 hours.
 //
 // Not released here:
+//   - SINPE Móvil orders (or any not recorded as card): an admin releases those
 //   - shipped orders nobody marked received: nothing shows the item arrived
 //   - orders where the buyer or seller is suspended: an admin decides
 //
@@ -26,6 +27,7 @@ export async function releaseOverdueOrders(sql) {
   const released = await sql`
     UPDATE orders o SET status = ${ORDER_STATUS.COMPLETED}, funds_released_at = now(), resolved_by = 'auto'
     WHERE o.status = ${ORDER_STATUS.AWAITING_CONFIRMATION}
+      AND o.payment_method = 'card'
       AND o.confirmation_due_at < now()
       AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id::text IN (o.seller_id, o.buyer_id) AND u.is_suspended)
     RETURNING o.*

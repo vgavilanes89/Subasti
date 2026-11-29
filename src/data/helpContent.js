@@ -236,7 +236,7 @@ export const HELP_TOPICS = [
                 a: [
                     { steps: [
                         T('Add your payout account in Profile → Selling: a bank account (IBAN) or a SINPE Móvil number. Without it, Subasti cannot pay you.', 'Agrega tu cuenta para recibir pagos en Perfil → Ventas: una cuenta bancaria (IBAN) o un número de SINPE Móvil. Sin ella, Subasti no puede pagarte.'),
-                        T('The money is released to you when the buyer releases the funds, automatically when the 48-hour review window ends with no claim, or earlier if you and the buyer settle it.', 'El dinero se libera a tu favor cuando el comprador libera los fondos, automáticamente cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el comprador lo resuelven. '),
+                        T('The money is released to you when the buyer releases the funds, when the 48-hour review window ends with no claim (automatically for card payments; SINPE Móvil payments are released manually by Subasti), or earlier if you and the buyer settle it.', 'El dinero se libera a tu favor cuando el comprador libera los fondos, cuando termina la ventana de revisión de 48 horas sin reclamo (automáticamente en los pagos con tarjeta; los de SINPE Móvil los libera Subasti manualmente), o antes si tú y el comprador lo resuelven. '),
                         T('Subasti then pays the released amount to your payout account.', 'Luego Subasti paga el monto liberado a tu cuenta.'),
                     ] },
                 ],
@@ -334,7 +334,7 @@ export const HELP_TOPICS = [
                         T('Within 48 hours of receiving the item, go to Profile → Buying and choose "File a claim" on that order, then explain what is wrong.', 'Dentro de 48 horas de recibir el artículo, ve a Perfil → Compras y elige "Presentar reclamo" en ese pedido, y explica qué está mal.'),
                         T('Subasti reviews the claim. If it is approved, the money is refunded to you; if not, it is released to the seller.', 'Subasti revisa el reclamo. Si se aprueba, el dinero se te reembolsa; si no, se libera al vendedor.'),
                     ] },
-                    T('Once you release the funds, or the 48 hours pass without a claim (the funds are then released automatically), the sale is final.', 'Una vez que liberas los fondos, o pasan las 48 horas sin reclamo (entonces los fondos se liberan automáticamente), la venta es definitiva.'),
+                    T('Once you release the funds, or the 48 hours pass without a claim, the sale is final. Card payments are then released automatically; SINPE Móvil payments are released manually by Subasti.', 'Una vez que liberas los fondos, o pasan las 48 horas sin reclamo, la venta es definitiva. Los pagos con tarjeta se liberan entonces automáticamente; los de SINPE Móvil los libera Subasti manualmente.'),
                 ],
                 links: [{ to: '/profile?tab=buying', label: T('My purchases', 'Mis compras') }],
                 kw: T('claim refund problem not as described fraud dispute', 'reclamo reembolso problema fraude disputa'),
@@ -367,8 +367,8 @@ export const HELP_TOPICS = [
                 id: 'esc-release',
                 q: T('When does the seller get the money?', '¿Cuándo recibe el dinero el vendedor?'),
                 a: [
-                    T('When you release the funds after receiving the item, automatically when the 48-hour review window ends with no claim, or earlier if you and the seller agree the sale is settled. Subasti handles every release and then pays the seller.',
-                      'Cuando liberas los fondos tras recibir el artículo, automáticamente cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el vendedor acuerdan que la venta está resuelta. Subasti se encarga de cada liberación y luego le paga al vendedor.'),
+                    T('When you release the funds after receiving the item, when the 48-hour review window ends with no claim, or earlier if you and the seller agree the sale is settled. The automatic release after 48 hours applies only to card payments: SINPE Móvil payments are released manually by Subasti. Subasti handles every release and then pays the seller.',
+                      'Cuando liberas los fondos tras recibir el artículo, cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el vendedor acuerdan que la venta está resuelta. La liberación automática a las 48 horas aplica solo a los pagos con tarjeta: los de SINPE Móvil los libera Subasti manualmente. Subasti se encarga de cada liberación y luego le paga al vendedor.'),
                 ],
                 kw: T('release funds seller paid', 'liberar fondos vendedor pago'),
             },

@@ -1,7 +1,7 @@
 // Orders waiting on the buyer's review: the buyer marked the item received and
 // has until `confirmationDueAt` to release the funds or file a claim. After
-// that they are released automatically (api/_lib/autoRelease.js), except where
-// the buyer or seller is suspended: those wait for an admin.
+// that card payments are released automatically (api/_lib/autoRelease.js). SINPE
+// Móvil payments, and any with a suspended buyer or seller, wait for an admin.
 
 const awaiting = (orders) => orders.filter(o => o.status === 'awaiting_confirmation' && o.confirmationDueAt);
 

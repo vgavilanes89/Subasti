@@ -5,8 +5,8 @@ import {
 } from '../lib/reviewWindow';
 
 // Admin: orders where the money is stuck because a buyer has not acted.
-//   1. Received, and the 48-hour window passed, but not released automatically
-//      because the buyer or seller is suspended.
+//   1. Received, and the 48-hour window passed: SINPE Móvil orders, which are
+//      always released by hand, and any with a suspended buyer or seller.
 //   2. Shipped (or ready for pickup) long ago and never marked received, so the
 //      window never even started.
 // Releasing adds the money to the seller's balance in Payouts.
@@ -18,7 +18,7 @@ const AdminOverdueReviews = ({ loc, orders, loading, busyId, onRelease, onMessag
 
     const L = loc === 'en' ? {
         title: 'Orders past their review window',
-        intro: "Funds are released automatically when the 48-hour window passes without a claim. Orders stay here only if the buyer or seller is suspended, or for a few minutes before the release runs. Releasing adds the money to the seller's balance in Payouts.",
+        intro: "The 48-hour window passed without a claim. SINPE Móvil orders are never released automatically, so release them here. Card orders release by themselves and only stay here if the buyer or seller is suspended, or for a few minutes before the release runs. Releasing adds the money to the seller's balance in Payouts.",
         none: 'No orders are past their review window.',
         stillOpen: (n) => `${n} ${n === 1 ? 'order is' : 'orders are'} still inside the 48-hour window.`,
         deliveryTitle: 'Shipped but never marked received',
@@ -49,7 +49,7 @@ const AdminOverdueReviews = ({ loc, orders, loading, busyId, onRelease, onMessag
         messageSeller: 'Message seller',
     } : {
         title: 'Pedidos con la ventana de revisión vencida',
-        intro: 'Los fondos se liberan automáticamente cuando pasan las 48 horas sin reclamo. Un pedido solo queda aquí si el comprador o el vendedor está suspendido, o unos minutos antes de que corra la liberación. Al liberar, el dinero se suma al saldo del vendedor en Pagos a Vendedores.',
+        intro: 'Pasaron las 48 horas sin reclamo. Los pedidos pagados por SINPE Móvil nunca se liberan automáticamente: libéralos aquí. Los pagados con tarjeta se liberan solos y solo quedan aquí si el comprador o el vendedor está suspendido, o unos minutos antes de que corra la liberación. Al liberar, el dinero se suma al saldo del vendedor en Pagos a Vendedores.',
         none: 'No hay pedidos con la ventana de revisión vencida.',
         stillOpen: (n) => `${n} ${n === 1 ? 'pedido sigue' : 'pedidos siguen'} dentro de la ventana de 48 horas.`,
         deliveryTitle: 'Enviados pero nunca marcados como recibidos',
