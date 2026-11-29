@@ -7,6 +7,7 @@ import * as walletApi from '../api/wallet';
 import { cardBrandName } from '../lib/walletFormat';
 import { PAYMENT_METHODS } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
+import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
 
 // Why the server wouldn't start a card payment.
 const intentError = async (res) => new Error((await res.json().catch(() => ({}))).error || 'CREATE_INTENT_FAILED');
@@ -129,7 +130,10 @@ const CardPaymentForm = ({ order, loc, L, onPaid, onClose }) => {
 };
 
 // `methods`: the payment methods the seller accepts for this item.
-const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods = PAYMENT_METHODS }) => {
+const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accepted = PAYMENT_METHODS }) => {
+    // Too small for the card processor: SINPE Móvil only.
+    const belowCardMinimum = isBelowCardMinimum(order.amount + (order.shippingCost || 0), order.currency);
+    const methods = belowCardMinimum ? ['sinpe'] : accepted;
     const [tab, setTab] = useState(methods[0] || 'card');
     const [clientSecret, setClientSecret] = useState(null);
     const [error, setError] = useState('');
@@ -229,6 +233,7 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods = PAYM
                 </div>
                 <p className="text-sm text-gray-600 mb-1">{order.itemTitle}</p>
                 <p className="text-xl font-bold text-gray-800 mb-4">{L.total}: {formatMoney(total, loc, order.currency)}</p>
+                {belowCardMinimum && <p className="text-sm text-amber-700 mb-3">{cardMinimumText(order.currency, loc)}</p>}
 
                 <div className="flex border-b mb-4">
                     {methods.map((method) => (

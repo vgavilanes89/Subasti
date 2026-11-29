@@ -7,6 +7,7 @@ import { parseSinpePhone } from '../_lib/wallet.js';
 import { createNotification, formatMoney } from '../_lib/notify.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
+import { checkoutBelowCardMinimum } from '../../src/data/cardMinimum.js';
 
 // The buyer's side of paying by SINPE Móvil. Nothing here ever marks an order
 // as paid — that only happens when an admin confirms the money arrived
@@ -75,9 +76,12 @@ export default async function handler(req, res) {
 
     // Only a way the seller accepts. (A deleted item can't be checked, so it
     // doesn't strand the order.)
+    const tooSmallForCard = checkoutBelowCardMinimum(orders.map((o) => ({
+      total: Number(o.amount) + Number(o.shipping_cost || 0), currency: o.currency,
+    })));
     for (const o of orders) {
       const item = await getItemById(sql, o.item_id);
-      if (item && !itemAcceptsMethod(item, 'sinpe')) {
+      if (item && !tooSmallForCard && !itemAcceptsMethod(item, 'sinpe')) {
         return res.status(409).json({ error: 'PAYMENT_METHOD_NOT_ACCEPTED' });
       }
     }

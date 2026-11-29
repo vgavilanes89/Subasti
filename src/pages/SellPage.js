@@ -9,6 +9,7 @@ import { fetchItem, fetchMyListingStates } from '../api/items';
 import { listingErrorText } from '../data/listingMessages';
 import { PAYMENT_METHODS, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
+import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
 
 // Reusable Form Components
 const FormSection = ({ title, children }) => (
@@ -617,6 +618,9 @@ const SellPage = ({ loc, categories }) => {
                                     <input type="number" name="price" value={formData.price} onChange={handleChange} required min="0" step={formData.currency === 'USD' ? '0.01' : '1'} className="w-full pl-8 p-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" />
                                 </div>
                             </FormField>
+                            {Number(formData.price) > 0 && isBelowCardMinimum(Number(formData.price), formData.currency) && (
+                                <p className="text-sm text-amber-700 md:col-span-2">{cardMinimumText(formData.currency, loc)}</p>
+                            )}
                             {formData.saleType === 'buy' ? (
                                 <FormField label={L.quantity}>
                                     <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} required min="1" className="w-full p-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" />

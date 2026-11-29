@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { toPublicOrder } from '../_lib/orders.js';
+import { runDueTasksSometimes } from '../_lib/sweeps.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -14,6 +15,7 @@ export default async function handler(req, res) {
   }
 
   const sql = getSql();
+  await runDueTasksSometimes(sql);
   const [orderRows, userRows] = await Promise.all([
     sql`SELECT * FROM orders ORDER BY purchased_at DESC`,
     sql`SELECT id, profile_name FROM users`,

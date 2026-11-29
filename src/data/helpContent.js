@@ -37,6 +37,8 @@ export const HELP_TOPICS = [
                 a: [
                     T('Card and SINPE Móvil. Each seller chooses which of the two they accept for each listing, and checkout only offers the methods every item in your cart accepts. If your items have no method in common, buy them in separate orders.',
                       'Tarjeta y SINPE Móvil. Cada vendedor elige cuáles acepta en cada publicación, y el pago solo ofrece los métodos que aceptan todos los artículos de tu carrito. Si no tienen ninguno en común, cómpralos en pedidos separados.'),
+                    T('Card payments need a total of at least ₡250 (or $0.50). Smaller totals can only be paid by SINPE Móvil.',
+                      'El pago con tarjeta requiere un total de al menos ₡250 (o $0.50). Los montos menores solo se pueden pagar por SINPE Móvil.'),
                     T('Your money is held by Subasti in escrow until you receive the item.', 'Tu dinero queda retenido por Subasti en depósito hasta que recibas el artículo.'),
                 ],
                 links: [{ to: '/profile?tab=wallet', label: T('Saved payment methods', 'Métodos de pago guardados') }],
@@ -234,7 +236,7 @@ export const HELP_TOPICS = [
                 a: [
                     { steps: [
                         T('Add your payout account in Profile → Selling: a bank account (IBAN) or a SINPE Móvil number. Without it, Subasti cannot pay you.', 'Agrega tu cuenta para recibir pagos en Perfil → Ventas: una cuenta bancaria (IBAN) o un número de SINPE Móvil. Sin ella, Subasti no puede pagarte.'),
-                        T('The money is released to you when the buyer releases the funds, when the 48-hour review window ends with no claim, or earlier if you and the buyer settle it. Subasti handles the release.', 'El dinero se libera a tu favor cuando el comprador libera los fondos, cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el comprador lo resuelven. Subasti se encarga de la liberación.'),
+                        T('The money is released to you when the buyer releases the funds, automatically when the 48-hour review window ends with no claim, or earlier if you and the buyer settle it.', 'El dinero se libera a tu favor cuando el comprador libera los fondos, automáticamente cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el comprador lo resuelven. '),
                         T('Subasti then pays the released amount to your payout account.', 'Luego Subasti paga el monto liberado a tu cuenta.'),
                     ] },
                 ],
@@ -332,7 +334,7 @@ export const HELP_TOPICS = [
                         T('Within 48 hours of receiving the item, go to Profile → Buying and choose "File a claim" on that order, then explain what is wrong.', 'Dentro de 48 horas de recibir el artículo, ve a Perfil → Compras y elige "Presentar reclamo" en ese pedido, y explica qué está mal.'),
                         T('Subasti reviews the claim. If it is approved, the money is refunded to you; if not, it is released to the seller.', 'Subasti revisa el reclamo. Si se aprueba, el dinero se te reembolsa; si no, se libera al vendedor.'),
                     ] },
-                    T('Once you release the funds, or the 48 hours pass without a claim, the sale is final.', 'Una vez que liberas los fondos, o pasan las 48 horas sin reclamo, la venta es definitiva.'),
+                    T('Once you release the funds, or the 48 hours pass without a claim (the funds are then released automatically), the sale is final.', 'Una vez que liberas los fondos, o pasan las 48 horas sin reclamo (entonces los fondos se liberan automáticamente), la venta es definitiva.'),
                 ],
                 links: [{ to: '/profile?tab=buying', label: T('My purchases', 'Mis compras') }],
                 kw: T('claim refund problem not as described fraud dispute', 'reclamo reembolso problema fraude disputa'),
@@ -365,8 +367,8 @@ export const HELP_TOPICS = [
                 id: 'esc-release',
                 q: T('When does the seller get the money?', '¿Cuándo recibe el dinero el vendedor?'),
                 a: [
-                    T('When you release the funds after receiving the item, when the 48-hour review window ends with no claim, or earlier if you and the seller agree the sale is settled. Subasti handles every release and then pays the seller.',
-                      'Cuando liberas los fondos tras recibir el artículo, cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el vendedor acuerdan que la venta está resuelta. Subasti se encarga de cada liberación y luego le paga al vendedor.'),
+                    T('When you release the funds after receiving the item, automatically when the 48-hour review window ends with no claim, or earlier if you and the seller agree the sale is settled. Subasti handles every release and then pays the seller.',
+                      'Cuando liberas los fondos tras recibir el artículo, automáticamente cuando termina la ventana de revisión de 48 horas sin reclamo, o antes si tú y el vendedor acuerdan que la venta está resuelta. Subasti se encarga de cada liberación y luego le paga al vendedor.'),
                 ],
                 kw: T('release funds seller paid', 'liberar fondos vendedor pago'),
             },

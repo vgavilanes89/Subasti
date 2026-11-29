@@ -7,6 +7,7 @@ import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { parseSinpePhone } from '../_lib/wallet.js';
 import { ESCROW_WINDOW_MS, ORDER_STATUS } from '../../src/data/escrow.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
+import { checkoutBelowCardMinimum } from '../../src/data/cardMinimum.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -63,9 +64,14 @@ export default async function handler(req, res) {
   }
 
   // The buyer can only pay a way the seller accepts for every item.
+  // Too small for a card, SINPE is the only way, whatever the listing says.
+  const tooSmallForCard = checkoutBelowCardMinimum(resolved.map(({ item, qty }) => ({
+    total: (item.buyNowPrice || item.price) * qty + (fulfillment === 'ship' ? (item.shippingCost || 0) : 0),
+    currency: item.currency,
+  })));
   const requestedMethod = paymentMethod || 'sinpe';
   for (const { item } of resolved) {
-    if (!itemAcceptsMethod(item, requestedMethod)) {
+    if (!tooSmallForCard && !itemAcceptsMethod(item, requestedMethod)) {
       return res.status(409).json({ error: 'PAYMENT_METHOD_NOT_ACCEPTED', itemId: item.id });
     }
   }

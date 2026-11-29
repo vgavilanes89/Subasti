@@ -6,6 +6,7 @@ import { sanitizeShippingAddress } from '../_lib/orders.js';
 import { savedCardIntentOptions } from '../_lib/wallet.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
+import { isBelowCardMinimum } from '../../src/data/cardMinimum.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -96,6 +97,10 @@ export default async function handler(req, res) {
 
   if (total <= 0) {
     return res.status(400).json({ error: 'Invalid order total' });
+  }
+
+  if (isBelowCardMinimum(total, currency)) {
+    return res.status(409).json({ error: 'BELOW_CARD_MINIMUM' });
   }
 
   const saved = await savedCardIntentOptions(sql, userId, body);

@@ -1,5 +1,5 @@
 import { getSql } from '../_lib/db.js';
-import { notifyEndedAuctionLosers } from '../_lib/notify.js';
+import { runDueTasks } from '../_lib/sweeps.js';
 
 // Daily backstop for "your auction ended and you didn't win" notifications.
 // The notification poll (api/notifications/list.js) normally sends these within
@@ -18,11 +18,6 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  try {
-    const sent = await notifyEndedAuctionLosers(getSql());
-    return res.status(200).json({ sent });
-  } catch (err) {
-    console.error('Auction results sweep failed:', err.message);
-    return res.status(500).json({ error: 'SWEEP_FAILED' });
-  }
+  const { sent, released, failed } = await runDueTasks(getSql());
+  return res.status(failed ? 500 : 200).json({ sent, released });
 }

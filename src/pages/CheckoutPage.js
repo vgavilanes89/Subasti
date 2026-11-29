@@ -15,6 +15,7 @@ import { cardBrandName, formatSinpePhone } from '../lib/walletFormat';
 import { getStripePromise } from '../lib/stripe';
 import { commonPaymentMethods, acceptedMethods, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
+import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
 
 async function waitForOrders(paymentIntentId, attempts = 8, delayMs = 800) {
     for (let i = 0; i < attempts; i++) {
@@ -242,9 +243,12 @@ const CheckoutPage = ({ loc }) => {
     useEffect(() => {
         fetchSinpeAvailability().then(setSinpeAvailable);
     }, []);
+    // A total too small for the card processor can only go by SINPE Móvil.
+    const belowCardMinimum = isSingleCurrency && cartWithDetails.length > 0 && isBelowCardMinimum(cardTotal, cardCurrency);
     const payOptions = useMemo(
-        () => commonPaymentMethods(cartWithDetails).filter(m => m !== 'sinpe' || sinpeAvailable !== false),
-        [cartWithDetails, sinpeAvailable]
+        () => (belowCardMinimum ? ['sinpe'] : commonPaymentMethods(cartWithDetails))
+            .filter(m => m !== 'sinpe' || sinpeAvailable !== false),
+        [cartWithDetails, sinpeAvailable, belowCardMinimum]
     );
     useEffect(() => {
         if (payOptions.length > 0 && !payOptions.includes(paymentMethod)) {
@@ -390,7 +394,7 @@ const CheckoutPage = ({ loc }) => {
         selectedAddressId, handleAddressSelection, shippingData, handleFormChange, setShippingData, saveNewAddress,
         setSaveNewAddress, provinces, cities, paymentMethod, setPaymentMethod,
         subtotalsByCurrency, shippingByCurrency, totalsByCurrency, placing, setPlacing,
-        cardCurrency, cardTotal, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, clearCart, payOptions,
+        cardCurrency, cardTotal, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, clearCart, payOptions, belowCardMinimum,
         wallet, selectedCardId, setSelectedCardId, saveCard, setSaveCard, sinpePhone, setSinpePhone, sinpeDigits, saveSinpe, setSaveSinpe,
     };
 
@@ -407,7 +411,7 @@ const CheckoutFormBody = (props) => {
         selectedAddressId, handleAddressSelection, shippingData, handleFormChange, setShippingData, saveNewAddress,
         setSaveNewAddress, provinces, cities, paymentMethod, setPaymentMethod,
         subtotalsByCurrency, shippingByCurrency, totalsByCurrency, placing, setPlacing,
-        cardCurrency, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, user, clearCart, payOptions,
+        cardCurrency, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, user, clearCart, payOptions, belowCardMinimum,
         wallet, selectedCardId, setSelectedCardId, saveCard, setSaveCard, sinpePhone, setSinpePhone, sinpeDigits, saveSinpe, setSaveSinpe,
     } = props;
 
@@ -604,7 +608,14 @@ const CheckoutFormBody = (props) => {
                     {/* Payment Info */}
                     <div className="bg-white p-6 rounded-lg shadow-md border">
                         <h2 className="text-xl font-bold mb-4">{L.paymentInfo}</h2>
-                        {payOptions.length === 0 ? (
+                        {belowCardMinimum && (
+                            <p className="text-sm text-amber-700 mb-2">{cardMinimumText(cardCurrency, loc)}</p>
+                        )}
+                        {payOptions.length === 0 && belowCardMinimum ? (
+                            <p className="text-sm font-semibold text-gray-700">
+                                {loc === 'en' ? 'SINPE Móvil is not available right now, so this order cannot be paid yet.' : 'SINPE Móvil no está disponible por ahora, así que este pedido aún no se puede pagar.'}
+                            </p>
+                        ) : payOptions.length === 0 ? (
                             <div className="bg-red-50 text-red-700 p-4 rounded-lg text-sm space-y-2">
                                 <p className="font-semibold">{L.noCommonPayment}</p>
                                 <ul className="list-disc pl-5">

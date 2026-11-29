@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { toPublicPayoutAccount } from '../_lib/payoutAccount.js';
+import { runDueTasksSometimes } from '../_lib/sweeps.js';
 
 // A seller's outstanding balance = revenue from their completed orders minus
 // whatever has already been recorded as paid out to them. This is a ledger,
@@ -17,6 +18,7 @@ export default async function handler(req, res) {
   }
 
   const sql = getSql();
+  await runDueTasksSometimes(sql);
   const [earnedRows, paidRows, history, userRows, accountRows] = await Promise.all([
     sql`
       SELECT seller_id, currency, SUM(amount + shipping_cost) AS total

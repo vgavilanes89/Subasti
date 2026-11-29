@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { toPublicOrder } from '../_lib/orders.js';
+import { runDueTasksSometimes } from '../_lib/sweeps.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -15,6 +16,7 @@ export default async function handler(req, res) {
 
   const sql = getSql();
   const role = req.query.role === 'seller' ? 'seller' : 'buyer';
+  await runDueTasksSometimes(sql);
   const rows = role === 'seller'
     ? await sql`SELECT * FROM orders WHERE seller_id = ${userId} ORDER BY purchased_at DESC`
     : await sql`SELECT * FROM orders WHERE buyer_id = ${userId} ORDER BY purchased_at DESC`;

@@ -7,6 +7,7 @@ import { getItemById, isSuspendedUser } from '../_lib/items.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { savedCardIntentOptions } from '../_lib/wallet.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
+import { isBelowCardMinimum } from '../../src/data/cardMinimum.js';
 
 // Pays off an EXISTING pending_payment order (an auction win) — unlike
 // create-intent.js, there's no cart to resolve; the order already has the
@@ -36,6 +37,10 @@ export default async function handler(req, res) {
   }
 
   if (await isSuspendedUser(sql, order.seller_id)) return res.status(409).json({ error: 'SELLER_UNAVAILABLE' });
+
+  if (isBelowCardMinimum(Number(order.amount) + Number(order.shipping_cost || 0), order.currency)) {
+    return res.status(409).json({ error: 'BELOW_CARD_MINIMUM' });
+  }
 
   const orderItem = await getItemById(sql, order.item_id);
   if (orderItem && !itemAcceptsMethod(orderItem, 'card')) {
