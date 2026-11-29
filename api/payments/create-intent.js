@@ -110,7 +110,8 @@ export default async function handler(req, res) {
   const intent = await stripe.paymentIntents.create({
     amount: toStripeAmount(total, currency),
     currency: currency.toLowerCase(),
-    automatic_payment_methods: { enabled: true },
+    // Card only: a bank debit would take days, which orders don't handle.
+    payment_method_types: ['card'],
     metadata: { buyerId: userId },
     ...saved.params,
   });

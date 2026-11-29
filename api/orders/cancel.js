@@ -3,6 +3,7 @@ import { getActiveUserId } from '../_lib/session.js';
 import { toPublicOrder, getOrderById } from '../_lib/orders.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { createNotification, getUserContact } from '../_lib/notify.js';
+import { buyerRefundDue } from '../_lib/adminAlerts.js';
 
 // Seller-side action: a seller can cancel an order any time before the buyer's
 // payment is received (i.e. while it is still pending_payment).
@@ -45,6 +46,10 @@ export default async function handler(req, res) {
 
   // The units were reserved when the order was placed; an unpaid order that is
   // cancelled puts them back on the shelf. (Auctions are one-off lots — nothing to restock.)
+  if (order.payment_method === 'sinpe' && order.payment_reported_at) {
+    await buyerRefundDue(sql, order, 'El vendedor canceló un pedido que el comprador reportó haber pagado: revisa tu cuenta y, si el dinero llegó, devuélvelo.');
+  }
+
   if (order.order_type === 'buy_now') {
     await sql`
       UPDATE items SET quantity = quantity + ${order.quantity || 1}

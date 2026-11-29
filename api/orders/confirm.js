@@ -46,7 +46,7 @@ export default async function handler(req, res) {
       title: `El comprador confirmó la recepción de "${order.item_title}"`,
       // Only card payments release by themselves (api/_lib/autoRelease.js).
       body: order.payment_method === 'card'
-        ? 'Los fondos se liberarán automáticamente en 48 horas si no hay reclamo.'
+        ? 'Si no hay reclamo en 48 horas, el pago se aprobará automáticamente y Subasti te enviará el dinero.'
         : 'Si no hay reclamo en 48 horas, Subasti liberará los fondos. Los pagos por SINPE Móvil se liberan manualmente.',
       link: '/profile?tab=selling',
       email: seller.email,

@@ -282,6 +282,8 @@ const CheckoutPage = ({ loc }) => {
         // authoritative item data, not from this client-side value.
         amount: cardTotal > 0 ? Math.round(cardTotal * 100) : 100,
         currency: (cardCurrency || 'usd').toLowerCase(),
+        // Must match the intent the server creates.
+        paymentMethodTypes: ['card'],
     }), [cardTotal, cardCurrency]);
 
     // Resume after a 3D Secure redirect: Stripe sends the shopper back to this

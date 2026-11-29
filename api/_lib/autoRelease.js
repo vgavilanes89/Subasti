@@ -1,5 +1,6 @@
 import { createNotification, getUserContact, formatMoney } from './notify.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
+import { sellerPayoutDue } from './adminAlerts.js';
 
 // Releases the funds of card orders whose buyer marked the item received and
 // then neither released nor claimed within the 48 hours.
@@ -33,13 +34,14 @@ export async function releaseOverdueOrders(sql) {
     RETURNING o.*
   `;
   for (const order of released) {
-    const amount = formatMoney(order.amount, order.currency);
+    await sellerPayoutDue(sql, order);
+    const amount = formatMoney(Number(order.amount) + Number(order.shipping_cost || 0), order.currency);
     const account = await sql`SELECT 1 FROM seller_payout_accounts WHERE user_id = ${order.seller_id}`.catch(() => [true]);
-    await tell(sql, order.seller_id, `¡Venta completada! Fondos liberados por "${order.item_title}"`,
-      `Pasaron las 48 horas sin reclamo, así que se liberaron ${amount} a tu favor.${account.length ? '' : ' Agrega tu cuenta para recibir pagos en tu perfil (pestaña Ventas).'}`,
+    await tell(sql, order.seller_id, `¡Venta completada! Pago aprobado por "${order.item_title}"`,
+      `Pasaron las 48 horas sin reclamo, así que ${amount} quedó aprobado para pagarte. Subasti te enviará el dinero.${account.length ? '' : ' Agrega tu cuenta para recibir pagos en tu perfil (pestaña Ventas).'}`,
       '/profile?tab=selling');
-    await tell(sql, order.buyer_id, `Fondos liberados al vendedor: "${order.item_title}"`,
-      'Pasaron las 48 horas desde que marcaste el artículo como recibido sin un reclamo, así que el pago se liberó al vendedor.',
+    await tell(sql, order.buyer_id, `Pago aprobado para el vendedor: "${order.item_title}"`,
+      'Pasaron las 48 horas desde que marcaste el artículo como recibido sin un reclamo, así que el pago quedó aprobado para el vendedor.',
       '/profile?tab=buying');
   }
   return released.length;

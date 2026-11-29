@@ -3,6 +3,7 @@ import { getActiveUserId } from '../_lib/session.js';
 import { toPublicOrder, getOrderById } from '../_lib/orders.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { createNotification, getUserContact, formatMoney } from '../_lib/notify.js';
+import { sellerPayoutDue } from '../_lib/adminAlerts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -38,6 +39,8 @@ export default async function handler(req, res) {
   if (!rows[0]) {
     return res.status(409).json({ error: 'NOT_READY' });
   }
+
+  await sellerPayoutDue(sql, rows[0]);
 
   const seller = await getUserContact(sql, order.seller_id);
   // Only used for a reminder in the notification — never let it block the release.

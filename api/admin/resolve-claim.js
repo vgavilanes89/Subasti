@@ -1,9 +1,10 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { getOrderById, toPublicOrder } from '../_lib/orders.js';
-import { getStripe } from '../_lib/stripe.js';
+import { getStripe, toStripeAmount } from '../_lib/stripe.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { createNotification, getUserContact, formatMoney } from '../_lib/notify.js';
+import { sellerPayoutDue, buyerRefundDue } from '../_lib/adminAlerts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -40,7 +41,11 @@ export default async function handler(req, res) {
     // status-flip trust level SINPE checkout already runs on.
     if (order.stripe_payment_intent_id) {
       const stripe = getStripe();
-      await stripe.refunds.create({ payment_intent: order.stripe_payment_intent_id });
+      // One payment can cover a whole cart, so refund only this order's share.
+      await stripe.refunds.create(
+        { payment_intent: order.stripe_payment_intent_id, amount: toStripeAmount(Number(order.amount) + Number(order.shipping_cost || 0), order.currency) },
+        { idempotencyKey: `claim-refund-${order.id}` },
+      );
     }
     const rows = await sql`
       UPDATE orders SET
@@ -51,6 +56,11 @@ export default async function handler(req, res) {
       RETURNING *
     `;
 
+    // SINPE (or anything Stripe didn't take) has to be sent back by hand.
+    const byHand = !order.stripe_payment_intent_id;
+    if (byHand) await buyerRefundDue(sql, order);
+    const refunded = formatMoney(Number(order.amount) + Number(order.shipping_cost || 0), order.currency);
+
     const buyer = await getUserContact(sql, order.buyer_id);
     if (buyer) {
       await createNotification({
@@ -58,7 +68,9 @@ export default async function handler(req, res) {
         userId: order.buyer_id,
         type: 'order_status',
         title: `Tu reclamo sobre "${order.item_title}" fue aprobado`,
-        body: `Se te reembolsaron ${formatMoney(order.amount, order.currency)}.`,
+        body: byHand
+          ? `Se aprobó tu reembolso de ${refunded}. Subasti te lo enviará.`
+          : `Se te reembolsaron ${refunded}.`,
         link: '/profile?tab=buying',
         email: buyer.email,
         name: buyer.name,
@@ -71,7 +83,7 @@ export default async function handler(req, res) {
         userId: order.seller_id,
         type: 'order_status',
         title: `Reclamo aprobado sobre "${order.item_title}"`,
-        body: 'Subasti aprobó el reclamo del comprador y reembolsó el pago.',
+        body: 'Subasti aprobó el reclamo del comprador y le devuelve el pago.',
         link: '/profile?tab=selling',
         email: sellerNotified.email,
         name: sellerNotified.name,
@@ -89,6 +101,7 @@ export default async function handler(req, res) {
     WHERE id = ${order.id}
     RETURNING *
   `;
+  await sellerPayoutDue(sql, rows[0]);
 
   const sellerOnDeny = await getUserContact(sql, order.seller_id);
   if (sellerOnDeny) {
@@ -97,7 +110,7 @@ export default async function handler(req, res) {
       userId: order.seller_id,
       type: 'order_status',
       title: `Reclamo denegado sobre "${order.item_title}"`,
-      body: `Subasti denegó el reclamo del comprador. Se liberaron ${formatMoney(order.amount, order.currency)} a tu favor.`,
+      body: `Subasti denegó el reclamo del comprador. ${formatMoney(Number(order.amount) + Number(order.shipping_cost || 0), order.currency)} quedó aprobado para pagarte.`,
       link: '/profile?tab=selling',
       email: sellerOnDeny.email,
       name: sellerOnDeny.name,

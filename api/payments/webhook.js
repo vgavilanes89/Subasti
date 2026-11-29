@@ -3,6 +3,7 @@ import { getStripe } from '../_lib/stripe.js';
 import { generateOrderId } from '../_lib/orders.js';
 import { notifySellerOfSale, createNotification } from '../_lib/notify.js';
 import { ESCROW_WINDOW_MS, ORDER_STATUS } from '../../src/data/escrow.js';
+import { alertAdmins } from '../_lib/adminAlerts.js';
 
 // Stripe signs the exact raw bytes of the request; Vercel's default JSON
 // parsing would re-serialize the body and break that signature, so this
@@ -117,6 +118,12 @@ export default async function handler(req, res) {
             });
           } catch (err) {
             console.error('Refund for cancelled order failed:', paymentIntentId, err.message);
+            await alertAdmins(sql, {
+              key: `refundfail_${paymentIntentId}`,
+              title: 'Un reembolso automático falló',
+              body: `No se pudo devolver el pago ${paymentIntentId} del pedido cancelado "${cancelled[0].item_title}". Hazlo desde Stripe.`,
+              link: '/admin?tab=orders',
+            });
           }
         }
       }

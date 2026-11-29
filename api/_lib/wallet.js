@@ -126,8 +126,6 @@ export async function savedCardIntentOptions(sql, userId, body) {
       params: {
         customer: await getStripeCustomerId(sql, userId),
         payment_method: paymentMethodId,
-        // Saved cards never need a redirect page; 3-D Secure still works in a popup.
-        automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
       },
     };
   }

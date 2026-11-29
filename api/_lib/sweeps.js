@@ -1,5 +1,6 @@
 import { notifyEndedAuctionLosers } from './notify.js';
 import { releaseOverdueOrders } from './autoRelease.js';
+import { alertReleasesNeeded } from './adminAlerts.js';
 
 // Work that falls due with time. The host's scheduled job runs only once a day
 // (api/cron/auction-results.js), so busy endpoints also run it, at most this
@@ -14,6 +15,12 @@ export async function runDueTasks(sql) {
     out.released = await releaseOverdueOrders(sql);
   } catch (err) {
     console.error('Auto-release failed:', err.message);
+    out.failed = true;
+  }
+  try {
+    await alertReleasesNeeded(sql);
+  } catch (err) {
+    console.error('Release alerts failed:', err.message);
     out.failed = true;
   }
   try {

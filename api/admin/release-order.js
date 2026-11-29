@@ -3,6 +3,7 @@ import { getRequestingAdmin } from '../_lib/admin.js';
 import { getOrderById, toPublicOrder } from '../_lib/orders.js';
 import { createNotification, getUserContact, formatMoney } from '../_lib/notify.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
+import { sellerPayoutDue } from '../_lib/adminAlerts.js';
 
 // An admin releases the held money to the seller. Used when the item has been
 // received (within the escrow window) or when buyer and seller have settled it
@@ -39,6 +40,7 @@ export default async function handler(req, res) {
       RETURNING *
     `;
     if (!rows[0]) return res.status(409).json({ error: 'NOT_RELEASABLE' });
+    await sellerPayoutDue(sql, rows[0]);
 
     const [seller, buyer] = await Promise.all([getUserContact(sql, order.seller_id), getUserContact(sql, order.buyer_id)]);
     const amount = formatMoney(order.amount, order.currency);
