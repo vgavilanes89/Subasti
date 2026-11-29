@@ -25,13 +25,13 @@ const WelcomeBanner = ({ loc }) => {
         welcomeBack: 'Welcome back',
         welcomeGeneric: 'Welcome to Subasti',
         generic: 'Buy and Sell Your Items Now!',
-        subGeneric: 'Join the largest online marketplace in Costa Rica.',
+        subGeneric: 'Buy, sell and auction with confidence in Costa Rica.',
         subPersonal: 'Great deals and live auctions are waiting for you.',
     } : {
         welcomeBack: 'Bienvenido/a de vuelta',
         welcomeGeneric: 'Bienvenido a Subasti',
         generic: '¡Compra y Vende Tus Artículos Ahora!',
-        subGeneric: 'Únete al mercado en línea más grande de Costa Rica.',
+        subGeneric: 'Compra, vende y subasta con confianza en Costa Rica.',
         subPersonal: 'Grandes ofertas y subastas en vivo te están esperando.',
     };
 
