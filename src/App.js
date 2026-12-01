@@ -8,6 +8,7 @@ import { CartProvider } from './context/CartContext';
 import { HomeFilterProvider } from './context/HomeFilterContext';
 import { MessagesProvider } from './context/MessagesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
+import { ShareProvider } from './context/ShareContext';
 
 // 2. Import Layout Components
 import Header from './components/Header';
@@ -111,6 +112,7 @@ function App() {
       <ItemsProvider>
         <CartProvider>
           <HomeFilterProvider>
+          <ShareProvider loc={loc}>
             <div className="bg-brand-cream min-h-screen text-gray-800 font-sans flex flex-col">
             
             {/* Persistent Header */}
@@ -194,6 +196,7 @@ function App() {
               </div>
             </footer>
             </div>
+          </ShareProvider>
           </HomeFilterProvider>
         </CartProvider>
       </ItemsProvider>

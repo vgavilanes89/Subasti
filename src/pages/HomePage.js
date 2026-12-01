@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useHomeFilters } from '../context/HomeFilterContext';
 import { PLACEHOLDER_IMG, CRC, CountdownTimer, itemCurrency } from '../components/Shared';
+import ShareButton from '../components/ShareButton';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
 import { normalizeSearch } from '../lib/search';
 import EscrowPanel from '../components/EscrowPanel';
@@ -205,6 +206,8 @@ const HomePage = ({ loc, categories }) => {
         ) : (
           <span className="absolute top-2 left-2 bg-purple-600 text-white text-xs font-bold px-2 py-1 rounded-full">{L.buyNowBadge}</span>
         )}
+
+        <ShareButton item={it} loc={loc} className="absolute top-12 right-2" />
 
         {/* Favorite Button */}
         <button onClick={(e) => handleToggleFav(e, it.id)} className="absolute top-2 right-2 bg-white/70 backdrop-blur-sm p-1.5 rounded-full text-gray-600 hover:text-red-500 hover:bg-white transition-all" title={isFav(it.id) ? L.favRemove : L.favAdd}>
