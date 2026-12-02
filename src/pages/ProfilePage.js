@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useItems } from '../context/ItemsContext';
+import { useItems, useItemsByIds } from '../context/ItemsContext';
 import { useMessages } from '../context/MessagesContext';
 import { useNotifications } from '../context/NotificationsContext';
 import SellerDashboard from '../components/SellerDashboard';
@@ -32,7 +32,9 @@ const isActiveListing = (item) => item.saleType !== 'auc' || !item.endAt || item
 
 const ProfilePage = ({ loc }) => {
     const { user, users, updateProfile, updateAvatar, removeAvatar, ensureUserLoaded } = useAuth();
-    const { items, favorites, isFav, toggleFav } = useItems();
+    const { items, itemsById, myListings, loadMyListings, favorites, isFav, toggleFav } = useItems();
+    // The seller's own listings (for the totals and the Selling tab).
+    useEffect(() => { if (user) loadMyListings().catch(() => {}); }, [user?.id, loadMyListings]); // eslint-disable-line react-hooks/exhaustive-deps
     const { threads, unreadBuyerCount, unreadSellerCount } = useMessages();
     const { notifications, unreadCount: unreadNotificationCount, markRead: markNotificationRead, markAllRead: markAllNotificationsRead } = useNotifications();
     const navigate = useNavigate();
@@ -258,7 +260,7 @@ const ProfilePage = ({ loc }) => {
     ).length, [buyerOrders]);
 
     const stats = useMemo(() => {
-        const myItems = items.filter(i => i.sellerId === user?.id);
+        const myItems = myListings || [];
         const completedSales = sellerOrders.filter(o => o.status === ORDER_STATUS.COMPLETED);
         return {
             totalPurchases: buyerOrders.length,
@@ -270,18 +272,21 @@ const ProfilePage = ({ loc }) => {
             totalSales: completedSales.length,
             earnedByCurrency: sumByCurrency(completedSales),
         };
-    }, [buyerOrders, sellerOrders, items, user]);
+    }, [buyerOrders, sellerOrders, myListings]);
 
     const recentPurchases = useMemo(() => buyerOrders.slice(0, 5), [buyerOrders]);
 
+    useItemsByIds(recentlyViewedIds);
     const recentlyViewedItems = useMemo(() =>
-        recentlyViewedIds.map((id) => items.find((i) => i.id === id)).filter(Boolean),
-        [recentlyViewedIds, items]
+        recentlyViewedIds.map((id) => itemsById[id]).filter(Boolean),
+        [recentlyViewedIds, itemsById]
     );
 
+    const previewIds = useMemo(() => favorites.slice(0, 8), [favorites]);
+    useItemsByIds(previewIds);
     const favoritesPreview = useMemo(() =>
-        items.filter((i) => favorites.includes(i.id)).slice(0, 8),
-        [items, favorites]
+        previewIds.map((id) => itemsById[id]).filter(Boolean),
+        [previewIds, itemsById]
     );
 
     const handleTabChange = (tabId) => {
@@ -550,7 +555,7 @@ const ProfilePage = ({ loc }) => {
 
             {activeTab === 'selling' && (
                 <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                    <SellerDashboard user={user} users={users} items={items} loc={loc} />
+                    <SellerDashboard user={user} users={users} items={myListings || []} loc={loc} />
                 </div>
             )}
 

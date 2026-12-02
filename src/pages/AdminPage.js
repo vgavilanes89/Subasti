@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CRC, itemCurrency, formatMoneyTotals } from '../components/Shared';
+import { fetchAdminItems } from '../api/items';
 import { useAuth } from '../context/AuthContext';
 import { useItems } from '../context/ItemsContext';
 import { useMessages } from '../context/MessagesContext';
@@ -94,7 +95,7 @@ const PayoutModal = ({ balance, loc, onClose, onSubmit, L }) => {
 const AdminPage = ({ loc }) => {
     const navigate = useNavigate();
     const { user, users: usersMap } = useAuth();
-    const { items, removeItem, replaceItem } = useItems();
+    const { removeItem, replaceItem } = useItems();
     const { threads, getOrCreateAdminThread } = useMessages();
 
     const [tab, setTab] = useState(() => {
@@ -127,6 +128,40 @@ const AdminPage = ({ loc }) => {
     const [userSort, setUserSort] = useState('newest');
     const [viewingUserId, setViewingUserId] = useState(null);
     const [editingItem, setEditingItem] = useState(null);
+    // Listings, a page at a time, and the totals the overview shows (api/admin/items.js).
+    const [adminItems, setAdminItems] = useState([]);
+    const [itemStats, setItemStats] = useState({ totalItems: 0, activeAuctions: 0, valueByCurrency: {} });
+    const [itemQuery, setItemQuery] = useState('');
+    const [itemPage, setItemPage] = useState(0);
+    const [itemsHasMore, setItemsHasMore] = useState(false);
+    const [loadingItems, setLoadingItems] = useState(true);
+    const loadAdminItems = useCallback(async ({ q, page }) => {
+        setLoadingItems(true);
+        try {
+            const data = await fetchAdminItems({ q, page });
+            setAdminItems(prev => (page === 0 ? data.items : [...prev, ...data.items.filter(i => !prev.some(p => p.id === i.id))]));
+            setItemPage(page);
+            setItemsHasMore(data.hasMore);
+            setItemStats(data.stats);
+        } catch {
+            // Keep showing what is already there.
+        } finally {
+            setLoadingItems(false);
+        }
+    }, []);
+    useEffect(() => {
+        const timer = setTimeout(() => loadAdminItems({ q: itemQuery.trim(), page: 0 }), itemQuery ? 300 : 0);
+        return () => clearTimeout(timer);
+    }, [itemQuery, loadAdminItems]);
+    const handleRemoveItem = async (id) => {
+        await removeItem(id);
+        setAdminItems(prev => prev.filter(i => i.id !== id));
+        loadAdminItems({ q: itemQuery.trim(), page: 0 });
+    };
+    const handleItemSaved = (updated) => {
+        replaceItem(updated);
+        setAdminItems(prev => prev.map(i => (i.id === updated.id ? updated : i)));
+    };
     const [creatingUser, setCreatingUser] = useState(false);
     const [analyticsPeriod, setAnalyticsPeriod] = useState('30d');
     const [commissionRate, setCommissionRate] = useState(null);
@@ -149,6 +184,10 @@ const AdminPage = ({ loc }) => {
         confirmRelease: 'Release the held funds to the seller for this order? Do this once the item was received, or when the buyer and seller have settled it between themselves.',
         userManagement: 'User Management',
         itemManagement: 'Item Management',
+        searchItems: 'Search by title, category, id or item number',
+        loadMore: 'Load more',
+        noItemsFound: 'No listings found.',
+        itemsShown: (shown, all) => `Showing ${shown} of ${all} listings`,
         accountNumber: 'Account #',
         profileName: 'Profile Name',
         email: 'Email',
@@ -273,6 +312,10 @@ const AdminPage = ({ loc }) => {
         confirmRelease: '¿Liberar al vendedor los fondos retenidos de este pedido? Hazlo cuando el artículo fue recibido, o cuando comprador y vendedor lo arreglaron entre ellos.',
         userManagement: 'Gestión de Usuarios',
         itemManagement: 'Gestión de Artículos',
+        searchItems: 'Buscar por título, categoría, id o número de artículo',
+        loadMore: 'Ver más',
+        noItemsFound: 'No se encontraron publicaciones.',
+        itemsShown: (shown, all) => `Mostrando ${shown} de ${all} publicaciones`,
         accountNumber: 'N° de Cuenta',
         profileName: 'Nombre de Perfil',
         email: 'Correo',
@@ -455,23 +498,14 @@ const AdminPage = ({ loc }) => {
     }), [usersMap, allUsers]);
 
     const stats = useMemo(() => {
-        const now = new Date().getTime();
         const regularUsers = allUsers.filter(u => !u.isAdmin);
-        const activeAuctions = items.filter(i => i.saleType === 'auc' && i.endAt > now);
-        const totalsByCurrency = items.reduce((sums, item) => {
-            const currency = itemCurrency(item);
-            const price = item.saleType === 'auc' ? item.currentBid : item.price;
-            sums[currency] = (sums[currency] || 0) + price;
-            return sums;
-        }, {});
-
         return {
             totalUsers: regularUsers.length,
-            totalItems: items.length,
-            activeAuctions: activeAuctions.length,
-            totalValue: totalsByCurrency,
+            totalItems: itemStats.totalItems,
+            activeAuctions: itemStats.activeAuctions,
+            totalValue: itemStats.valueByCurrency,
         };
-    }, [allUsers, items]);
+    }, [allUsers, itemStats]);
 
     const visibleUsers = useMemo(() => {
         const qq = normalizeSearch(userQuery.trim());
@@ -506,7 +540,7 @@ const AdminPage = ({ loc }) => {
 
     // chatUsers (usersMap merged with the full real user list) so this
     // resolves correctly even for sellers who haven't logged in this session.
-    const allItems = items.map(item => ({ ...item, sellerName: chatUsers[item.sellerId]?.profileName || 'N/A' }));
+    const allItems = adminItems.map(item => ({ ...item, sellerName: chatUsers[item.sellerId]?.profileName || 'N/A' }));
 
     const claimPendingOrders = useMemo(() => orders.filter(o => o.status === 'claim_pending'), [orders]);
 
@@ -700,7 +734,7 @@ const AdminPage = ({ loc }) => {
                     item={editingItem}
                     loc={loc}
                     onClose={() => setEditingItem(null)}
-                    onSaved={replaceItem}
+                    onSaved={handleItemSaved}
                 />
             )}
             {creatingUser && (
@@ -871,6 +905,14 @@ const AdminPage = ({ loc }) => {
                 {tab === 'items' && (
                     <div className="bg-white p-6 rounded-lg shadow-md border">
                         <h2 className="text-2xl font-bold mb-4">{L.itemManagement}</h2>
+                        <input
+                            type="search"
+                            value={itemQuery}
+                            onChange={(e) => setItemQuery(e.target.value)}
+                            placeholder={L.searchItems}
+                            aria-label={L.searchItems}
+                            className="w-full sm:w-80 p-2 border border-gray-300 rounded-lg mb-4"
+                        />
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm text-left text-gray-500">
                                 <thead className="text-xs text-gray-700 uppercase bg-gray-50">
@@ -893,12 +935,22 @@ const AdminPage = ({ loc }) => {
                                             <td className="px-6 py-4">{CRC(item.price || item.currentBid, loc, itemCurrency(item))}</td>
                                             <td className="px-6 py-4 space-x-4">
                                                 <button onClick={() => setEditingItem(item)} className="font-medium text-blue-600 hover:underline">{L.editItem}</button>
-                                                <button onClick={() => removeItem(item.id)} className="font-medium text-red-600 hover:underline">{L.remove}</button>
+                                                <button onClick={() => handleRemoveItem(item.id)} className="font-medium text-red-600 hover:underline">{L.remove}</button>
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+                        <div className="mt-4 text-center space-y-2">
+                            <p className="text-sm text-gray-500">
+                                {loadingItems ? L.loading : (allItems.length === 0 ? L.noItemsFound : L.itemsShown(allItems.length, itemStats.totalItems))}
+                            </p>
+                            {itemsHasMore && !loadingItems && (
+                                <button type="button" onClick={() => loadAdminItems({ q: itemQuery.trim(), page: itemPage + 1 })} className="bg-white border border-gray-300 text-gray-800 py-2 px-6 rounded-lg font-semibold hover:bg-gray-50">
+                                    {L.loadMore}
+                                </button>
+                            )}
                         </div>
                     </div>
                 )}

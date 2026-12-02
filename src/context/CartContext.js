@@ -28,7 +28,7 @@ const readStored = () => {
 
 export const CartProvider = ({ children }) => {
     const [stored, setStored] = useState(readStored);
-    const { items, itemsLoaded } = useItems();
+    const { items, loadItems } = useItems();
     const { user } = useAuth();
 
     const setCart = useCallback((next) => {
@@ -67,10 +67,20 @@ export const CartProvider = ({ children }) => {
         });
     }, [user]);
 
-    // Once the catalog is in, drop what can no longer be bought (removed, sold
+    // The cart only needs its own listings, not the whole catalog.
+    const cartIds = stored.items.map(ci => ci.id).join(',');
+    const [cartChecked, setCartChecked] = useState(false);
+    useEffect(() => {
+        if (!cartIds) { setCartChecked(true); return undefined; }
+        let cancelled = false;
+        loadItems(cartIds.split(',')).finally(() => { if (!cancelled) setCartChecked(true); });
+        return () => { cancelled = true; };
+    }, [cartIds, loadItems]);
+
+    // Once they are in, drop what can no longer be bought (removed, sold
     // out, auction over, or your own) and trim quantities to what's in stock.
     useEffect(() => {
-        if (!itemsLoaded) return;
+        if (!cartChecked) return;
         setCart(current => {
             let changed = false;
             const kept = [];
@@ -86,14 +96,14 @@ export const CartProvider = ({ children }) => {
             }
             return changed ? kept : current;
         });
-    }, [user, items, itemsLoaded, setCart]);
+    }, [user, items, cartChecked, setCart]);
 
     // Pages only see lines whose listing is loaded; until then cartLoading.
     const cart = useMemo(
         () => stored.items.filter(ci => items.some(i => i.id === ci.id)),
         [stored.items, items]
     );
-    const cartLoading = !itemsLoaded && stored.items.length > 0;
+    const cartLoading = !cartChecked && stored.items.length > 0;
 
     const addToCart = (id, qtyToAdd = 1) => {
         const item = items.find(i => i.id === id);

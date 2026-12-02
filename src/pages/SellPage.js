@@ -76,7 +76,7 @@ const SellPage = ({ loc, categories }) => {
             .then(([item, states]) => {
                 if (cancelled) return;
                 const state = states[editId];
-                if (item.sellerId !== userId || !state) { setEditStatus('NOT_FOUND'); return; }
+                if (!item || item.sellerId !== userId || !state) { setEditStatus('NOT_FOUND'); return; }
                 if (state.editBlocked) { setEditStatus(state.editBlocked); return; }
                 const ended = item.saleType === 'auc' && item.endAt <= Date.now();
                 const text = (v) => (v === null || v === undefined ? '' : String(v));

@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useItems } from '../context/ItemsContext';
 import { useCart } from '../context/CartContext';
@@ -7,56 +7,14 @@ import { useHomeFilters } from '../context/HomeFilterContext';
 import { PLACEHOLDER_IMG, CRC, CountdownTimer, itemCurrency } from '../components/Shared';
 import ShareButton from '../components/ShareButton';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
-import { normalizeSearch } from '../lib/search';
+import { useCatalog } from '../lib/useCatalog';
 import EscrowPanel from '../components/EscrowPanel';
 import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
-import { isAvailable } from '../lib/availability';
-
-const getItemPrice = (item) =>
-  item.saleType === 'auc' ? (item.currentBid ?? item.price ?? 0) : (item.price ?? 0);
-
-const sortItems = (list, sortKey, itemOrder, locale) => {
-  const sorted = [...list];
-  const localeTag = locale === 'en' ? 'en' : 'es';
-
-  switch (sortKey) {
-    case 'pAsc':
-      return sorted.sort((a, b) => getItemPrice(a) - getItemPrice(b));
-    case 'pDesc':
-      return sorted.sort((a, b) => getItemPrice(b) - getItemPrice(a));
-    case 'titleAsc':
-      return sorted.sort((a, b) => a.title.localeCompare(b.title, localeTag, { sensitivity: 'base' }));
-    case 'titleDesc':
-      return sorted.sort((a, b) => b.title.localeCompare(a.title, localeTag, { sensitivity: 'base' }));
-    case 'endingSoon':
-      return sorted.sort((a, b) => {
-        if (a.saleType !== 'auc' && b.saleType !== 'auc') return 0;
-        if (a.saleType !== 'auc') return 1;
-        if (b.saleType !== 'auc') return -1;
-        return (a.endAt ?? 0) - (b.endAt ?? 0);
-      });
-    case 'mostBids':
-      return sorted.sort((a, b) => (b.bids ?? 0) - (a.bids ?? 0));
-    case 'auctionsFirst':
-      return sorted.sort((a, b) => {
-        if (a.saleType === b.saleType) return (itemOrder.get(a.id) ?? 0) - (itemOrder.get(b.id) ?? 0);
-        return a.saleType === 'auc' ? -1 : 1;
-      });
-    case 'buyFirst':
-      return sorted.sort((a, b) => {
-        if (a.saleType === b.saleType) return (itemOrder.get(a.id) ?? 0) - (itemOrder.get(b.id) ?? 0);
-        return a.saleType === 'buy' ? -1 : 1;
-      });
-    case 'newest':
-    default:
-      return sorted.sort((a, b) => (itemOrder.get(a.id) ?? 0) - (itemOrder.get(b.id) ?? 0));
-  }
-};
 
 const HomePage = ({ loc, categories }) => {
   // Use global state from Contexts
-  const { items, isFav, toggleFav } = useItems();
+  const { isFav, toggleFav } = useItems();
   const { addToCart } = useCart();
   const { user } = useAuth();
   
@@ -90,6 +48,10 @@ const HomePage = ({ loc, categories }) => {
     buyFirst: 'Buy now first',
     outOfStock: 'Out of stock',
     yourListing: 'Your listing',
+    loading: 'Loading…',
+    loadError: 'Could not load the listings. Check your connection and try again.',
+    loadMore: 'Load more',
+    shownCount: (shown, all) => `Showing ${shown} of ${all}`,
   } : {
     newest: 'Más recientes', 
     pAsc: 'Precio: menor→mayor', 
@@ -115,58 +77,38 @@ const HomePage = ({ loc, categories }) => {
     buyFirst: 'Compra primero',
     outOfStock: 'Agotado',
     yourListing: 'Tu publicación',
+    loading: 'Cargando…',
+    loadError: 'No se pudieron cargar los artículos. Revisa tu conexión e intenta de nuevo.',
+    loadMore: 'Ver más',
+    shownCount: (shown, all) => `Mostrando ${shown} de ${all}`,
   };
 
   const allCats = useMemo(() => ['*', ...Object.keys(categories)], [categories]);
 
-  // Filter out ended auctions and sold-out buy-now listings
-  const activeItems = useMemo(() => {
-    const now = new Date().getTime();
-    return items.filter(item => isAvailable(item, now));
-  }, [items]);
+  // The server searches, filters and sorts, and sends a page at a time.
+  const { results: showing, total, loading, loadingMore, hasMore, error, loadMore } = useCatalog({ q, cat, subCat, sort });
 
   const categoryKeys = useMemo(() => Object.keys(categories), [categories]);
 
   const categoryLinkClass = (value) =>
     `transition-colors ${cat === value ? 'text-purple-600 font-semibold' : 'text-gray-600 hover:text-purple-600'}`;
 
-  const itemOrder = useMemo(() => new Map(items.map((item, index) => [item.id, index])), [items]);
-
-  // Apply search and category filters
-  const filtered = activeItems.filter(i => {
-    const qq = normalizeSearch((q ?? '').trim());
-    const mq = !qq || normalizeSearch(`${i.title} ${i.category} ${i.subCategory || ''}`).includes(qq);
-    const mc = cat === '*' || i.category === cat;
-    const msc = subCat === '*' || i.subCategory === subCat;
-    return mq && mc && msc;
-  });
-
-  // Search itself is instant client-side filtering above — this just logs
-  // the term for admin analytics (top/zero-result searches), debounced so
-  // it fires once after the user stops typing rather than per keystroke.
+  // Logs the term for admin analytics (top and zero-result searches), once the
+  // results are in and the person has paused typing.
+  const lastLogged = useRef('');
   useEffect(() => {
     const trimmed = (q ?? '').trim();
-    if (!trimmed) return;
-    const qq = normalizeSearch(trimmed);
-    const resultCount = activeItems.filter(i =>
-      normalizeSearch(`${i.title} ${i.category} ${i.subCategory || ''}`).includes(qq)
-    ).length;
+    if (!trimmed || loading || lastLogged.current === trimmed) return undefined;
     const timer = setTimeout(() => {
+      lastLogged.current = trimmed;
       fetch('/api/search/log', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: trimmed, resultCount }),
+        body: JSON.stringify({ query: trimmed, resultCount: total }),
       }).catch(() => {});
     }, 600);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
-
-  // Apply sorting
-  const showing = useMemo(
-    () => sortItems(filtered, sort, itemOrder, loc),
-    [filtered, sort, itemOrder, loc]
-  );
+  }, [q, loading, total]);
 
   // Handlers
   const handleBuyNow = (id) => {
@@ -338,12 +280,28 @@ const HomePage = ({ loc, categories }) => {
           {showing.map(it => <ProductCard key={it.id} it={it} />)}
           {showing.length === 0 && (
             <div className="col-span-full text-center text-gray-500 py-16">
-              <h3 className="text-xl font-semibold">{L.none}</h3>
-              <p>{L.adjustFilters}</p>
+              {loading ? <p>{L.loading}</p> : error ? <p>{L.loadError}</p> : (
+                <>
+                  <h3 className="text-xl font-semibold">{L.none}</h3>
+                  <p>{L.adjustFilters}</p>
+                </>
+              )}
             </div>
           )}
         </div>
       </CardScroller>
+
+      {showing.length > 0 && (
+        <div className="text-center space-y-3">
+          <p className="text-sm text-gray-500">{L.shownCount(showing.length, total)}</p>
+          {hasMore && (
+            <button type="button" onClick={loadMore} disabled={loadingMore} className="bg-white border border-gray-300 text-gray-800 py-2 px-6 rounded-lg font-semibold hover:bg-gray-50 transition-colors disabled:opacity-60">
+              {loadingMore ? L.loading : L.loadMore}
+            </button>
+          )}
+          {error && <p className="text-sm text-red-600">{L.loadError}</p>}
+        </div>
+      )}
         </div>
       </div>
     </div>

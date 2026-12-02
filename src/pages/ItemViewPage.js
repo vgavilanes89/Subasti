@@ -24,19 +24,34 @@ const ItemViewPage = ({ loc }) => {
     // 1. Get ID from URL and tools from Context
     const { id } = useParams();
     const navigate = useNavigate();
-    const { items, itemsLoaded, isFav, toggleFav, placeBid, replaceItem } = useItems();
+    const { items, isFav, toggleFav, placeBid, replaceItem, loadItem } = useItems();
     const { addToCart } = useCart();
     // We access 'users' map here to look up seller details by ID
     const { user, users, ensureUserLoaded } = useAuth();
     const { getOrCreateThread, buyerThreads } = useMessages();
 
     // 2. Find specific data
-    const item = items.find(i => i.id === id);
+    // A card from a list has no photos or description yet: the page waits for the
+    // whole listing, which is asked for below.
+    const found = items.find(i => i.id === id);
+    const item = found && Array.isArray(found.images) ? found : undefined;
+    const [problem, setProblem] = useState(null);
     const seller = item ? users[item.sellerId] : null;
 
     useEffect(() => {
         if (item && !users[item.sellerId]) ensureUserLoaded(item.sellerId);
     }, [item, users, ensureUserLoaded]);
+
+    // Asked for again when the person signs in or out: a seller sees their reserve price.
+    useEffect(() => {
+        if (!id) return undefined;
+        let cancelled = false;
+        setProblem(null);
+        loadItem(id)
+            .then((loaded) => { if (!cancelled && !loaded) setProblem({ id, kind: 'missing' }); })
+            .catch(() => { if (!cancelled) setProblem({ id, kind: 'failed' }); });
+        return () => { cancelled = true; };
+    }, [id, user?.id, loadItem]);
 
     // Fire-and-forget view log for admin conversion-rate analytics — not a
     // dependency of anything on this page.
@@ -82,7 +97,7 @@ const ItemViewPage = ({ loc }) => {
             if (document.hidden) return;
             try {
                 const updated = await fetchItem(itemId);
-                replaceItem(updated);
+                if (updated) replaceItem(updated);
             } catch {
                 // Transient network/poll failure — next tick will retry.
             }
@@ -102,7 +117,7 @@ const ItemViewPage = ({ loc }) => {
     useEffect(() => {
         if (!item || item.saleType !== 'auc' || !isFinished || item.reserveMet !== null) return;
         const itemId = item.id;
-        const timer = setTimeout(() => { fetchItem(itemId).then(replaceItem).catch(() => {}); }, 2000);
+        const timer = setTimeout(() => { fetchItem(itemId).then((updated) => { if (updated) replaceItem(updated); }).catch(() => {}); }, 2000);
         return () => clearTimeout(timer);
     }, [item, isFinished, replaceItem]);
     const { average: averageRating, count: reviewCount } = useReviews(item?.sellerId, 'seller');
@@ -115,9 +130,11 @@ const ItemViewPage = ({ loc }) => {
 
     // 5. Handle "Not Found" case AFTER hooks
     if (!item) {
-        return itemsLoaded
-            ? <NotFoundPage loc={loc} kind="item" />
-            : <div className="bg-white p-8 rounded-lg shadow-md border text-center text-gray-500">{loc === 'en' ? 'Loading…' : 'Cargando…'}</div>;
+        if (problem?.id === id && problem.kind === 'missing') return <NotFoundPage loc={loc} kind="item" />;
+        const note = problem?.id === id
+            ? (loc === 'en' ? 'This listing could not be loaded. Check your connection and reload the page.' : 'No se pudo cargar esta publicación. Revisa tu conexión y recarga la página.')
+            : (loc === 'en' ? 'Loading…' : 'Cargando…');
+        return <div className="bg-white p-8 rounded-lg shadow-md border text-center text-gray-500">{note}</div>;
     }
 
     // 6. Localization & Logic

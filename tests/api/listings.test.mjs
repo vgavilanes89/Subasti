@@ -6,7 +6,9 @@ import {
 } from '../support/app.mjs';
 import { deleted } from '../support/blob.mjs';
 
-const listed = async (item, who) => (await call('items/list', who ? { as: who } : {})).body.find((i) => i.id === item.id);
+// By id, the way a cart or favorites list asks. Browsing is covered in catalog.test.mjs.
+const listed = async (item, who) => (await call('items/list', { query: { ids: item.id }, ...(who ? { as: who } : {}) })).body.items.find((i) => i.id === item.id);
+const adminListed = async (item, admin) => (await call('admin/items', { as: admin })).body.items.find((i) => i.id === item.id);
 const get = (item, who) => call('items/get', { query: { id: item.id }, ...(who ? { as: who } : {}) });
 const manage = (who, item, action, form) => call('items/mine', { as: who, body: { ...(form || {}), action, id: item.id } });
 
@@ -16,8 +18,14 @@ test('only the seller and admins see a reserve price', async () => {
   assert.equal('reservePrice' in (await listed(item)), false);
   assert.equal('reservePrice' in (await listed(item, buyer)), false);
   assert.equal('reservePrice' in (await get(item, buyer)).body, false);
-  assert.equal((await listed(item, seller)).reservePrice, 9000);
-  assert.equal((await listed(item, admin)).reservePrice, 9000);
+  // Cards, which everyone gets alike, never carry it.
+  assert.equal('reservePrice' in (await listed(item, seller)), false);
+  assert.equal('reservePrice' in (await listed(item, admin)), false);
+  const mine = (await call('items/list', { as: seller, query: { mine: '1' } })).body.items;
+  assert.equal(mine.find((i) => i.id === item.id).reservePrice, 9000);
+  assert.equal((await get(item, seller)).body.reservePrice, 9000);
+  assert.equal((await get(item, admin)).body.reservePrice, 9000);
+  assert.equal((await adminListed(item, admin)).reservePrice, 9000);
 });
 
 test('only the owner can edit or remove a listing', async () => {
@@ -73,7 +81,9 @@ test('a suspended seller disappears from the site, except to admins', async () =
   assert.equal(await listed(item), undefined);
   assert.equal(await listed(item, buyer), undefined);
   assert.equal((await get(item, buyer)).status, 404);
-  assert.ok(await listed(item, admin));
+  assert.equal(await listed(item, admin), undefined);
+  assert.ok(await adminListed(item, admin), 'admins can still find it to review it');
+  assert.equal((await get(item, admin)).status, 200);
   await call('admin/suspend-user', { as: admin, body: { userId: seller.id, suspended: false } });
   assert.ok(await listed(item), 'and returns when reinstated');
 });

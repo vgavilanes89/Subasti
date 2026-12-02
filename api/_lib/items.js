@@ -46,6 +46,14 @@ export function toPublicItem(row, { includeReserve = false } = {}) {
   };
 }
 
+// What a listing card needs, and no more: without the description, the photo
+// list or the extra details. Never carries the reserve price.
+export function toCardItem(row) {
+  // eslint-disable-next-line no-unused-vars
+  const { description, images, attributes, ...card } = toPublicItem(row);
+  return card;
+}
+
 // Category-specific extra details (brand, model, size, etc. — see
 // src/data/categoryAttributes.js) are free-form per listing, but still
 // constrained here: plain string/number values only, capped in count and

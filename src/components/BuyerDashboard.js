@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PLACEHOLDER_IMG, formatMoney, StatCard, ProfilePageItemList, CountdownTimer } from './Shared';
 import { useMessages } from '../context/MessagesContext';
+import { useItemsByIds } from '../context/ItemsContext';
 import ChatPanel from './ChatPanel';
 import * as ordersApi from '../api/orders';
 import { fetchMyBids } from '../api/bids';
@@ -435,14 +436,12 @@ const BuyerDashboard = ({
         fetchMyBids().then(setBids).catch(() => {});
     });
 
-    // Items/bids live only in the client (never persisted), so this is the
-    // only place that can notice "an auction I won just ended" and turn it
-    // into a real, payable order — done lazily on view since there's no
-    // backend job that could watch for it instead.
+    // Done lazily on view, since there's no backend job that could watch for
+    // "an auction I won just ended" and turn it into a real, payable order. Only
+    // the auctions this person bid on can be one, and those are already here.
     useEffect(() => {
-        if (!items.length) return;
         const now = Date.now();
-        const won = items.filter(item =>
+        const won = bids.map(entry => entry.item).filter(item =>
             item.saleType === 'auc' &&
             item.endAt < now &&
             item.highestBidderId === user.id &&
@@ -468,7 +467,7 @@ const BuyerDashboard = ({
             });
         });
         return () => { cancelled = true; };
-    }, [items, user.id]);
+    }, [bids, user.id]);
 
     const pendingPayment = useMemo(() => orders.filter(o => o.status === 'pending_payment'), [orders]);
     const inTransit = useMemo(() => orders.filter(o => o.status === 'shipped'), [orders]);
@@ -495,6 +494,8 @@ const BuyerDashboard = ({
     const endedBids = bidRows.filter(r => r.status !== 'outbid' && r.status !== 'winning');
     const outbidCount = activeBids.filter(r => r.status === 'outbid').length;
 
+    useItemsByIds(favorites);
+    useItemsByIds(payingOrder ? [payingOrder.itemId] : []);
     const myFavorites = items.filter(i => favorites.includes(i.id));
 
     const hasUrgent = pendingPayment.length > 0 || awaitingConfirmation.length > 0 || inTransit.length > 0 || outbidCount > 0;
@@ -557,8 +558,7 @@ const BuyerDashboard = ({
     };
 
     const handleOpenItem = (itemId) => {
-        const exists = items.some(i => i.id === itemId);
-        if (exists) navigate(`/item/${itemId}`);
+        navigate(`/item/${itemId}`);
     };
 
     const handleMessageSeller = async (order) => {

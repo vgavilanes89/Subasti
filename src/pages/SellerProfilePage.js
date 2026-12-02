@@ -1,7 +1,8 @@
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useItems } from '../context/ItemsContext';
+import { useCatalog } from '../lib/useCatalog';
 import { StarRating } from '../components/Shared';
 import { useReviews } from '../lib/useReviews';
 import { removeReview } from '../api/reviews';
@@ -11,13 +12,14 @@ import ReportButton from '../components/ReportButton';
 import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle } from '../data/pageMeta';
-import { isAvailable } from '../lib/availability';
 
 const SellerProfilePage = ({ loc }) => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user, users, ensureUserLoaded } = useAuth();
-    const { items, isFav, toggleFav } = useItems();
+    const { isFav, toggleFav } = useItems();
+    // Only what can still be bought, as on the home page, a page at a time.
+    const { results: sellerItems, total: sellerTotal, loading: listingsLoading, hasMore, loadingMore, loadMore } = useCatalog({ seller: id });
 
     const seller = users[id];
 
@@ -67,8 +69,6 @@ const SellerProfilePage = ({ loc }) => {
         buyerReviewsTitle: "Reseñas como Comprador",
     };
 
-    // Only what can still be bought, as on the home page.
-    const sellerItems = useMemo(() => items.filter(item => item.sellerId === seller?.id && isAvailable(item)), [items, seller]);
     const { reviews, count, average, loaded, reload } = useReviews(id, 'seller');
     const asBuyer = useReviews(id, 'buyer');
 
@@ -154,16 +154,23 @@ const SellerProfilePage = ({ loc }) => {
                 </div>
             )}
 
-            <h2 className="text-2xl font-bold mb-4">{loc === 'en' ? `${seller.profileName}${L.listings}` : `${L.listings} ${seller.profileName}`} ({sellerItems.length})</h2>
+            <h2 className="text-2xl font-bold mb-4">{loc === 'en' ? `${seller.profileName}${L.listings}` : `${L.listings} ${seller.profileName}`} ({sellerTotal})</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {sellerItems.length > 0 ? (
                     sellerItems.map(it => <ProductCard key={it.id} it={it} onOpen={handleOpen} loc={loc} isFav={isFav} onToggleFav={toggleFav} />)
                 ) : (
                     <div className="col-span-full text-center text-gray-500 py-16">
-                        <h3 className="text-xl font-semibold">{L.noListings}</h3>
+                        <h3 className="text-xl font-semibold">{listingsLoading ? (loc === 'en' ? 'Loading…' : 'Cargando…') : L.noListings}</h3>
                     </div>
                 )}
             </div>
+            {hasMore && (
+                <div className="text-center mt-6">
+                    <button type="button" onClick={loadMore} disabled={loadingMore} className="bg-white border border-gray-300 text-gray-800 py-2 px-6 rounded-lg font-semibold hover:bg-gray-50 transition-colors disabled:opacity-60">
+                        {loadingMore ? (loc === 'en' ? 'Loading…' : 'Cargando…') : (loc === 'en' ? 'Load more' : 'Ver más')}
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

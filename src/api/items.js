@@ -9,14 +9,49 @@ async function parseErrorMessage(res, fallback) {
     }
 }
 
-export const fetchItems = async () => {
-    const res = await fetch('/api/items/list');
+// One page of what can be bought now: { items, total, hasMore }. Cards only.
+// params: q, cat, sub, seller, sort, page.
+export const fetchCatalog = async (params, signal) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '' && value !== '*' && value !== 0) query.set(key, String(value));
+    });
+    const res = await fetch(`/api/items/list?${query}`, { signal });
     if (!res.ok) throw new Error('Could not load items');
     return res.json();
 };
 
+// Specific listings (a cart, favorites), in groups the server accepts.
+export const fetchItemsByIds = async (ids) => {
+    const found = [];
+    for (let i = 0; i < ids.length; i += 50) {
+        const res = await fetch(`/api/items/list?ids=${ids.slice(i, i + 50).map(encodeURIComponent).join(',')}`);
+        if (!res.ok) throw new Error('Could not load items');
+        found.push(...(await res.json()).items);
+    }
+    return found;
+};
+
+// Everything the signed-in seller has listed, in full.
+export const fetchMyListings = async () => {
+    const res = await fetch('/api/items/list?mine=1');
+    if (!res.ok) throw new Error('Could not load your listings');
+    return (await res.json()).items;
+};
+
+// The admin's list: { items, hasMore, stats }.
+export const fetchAdminItems = async ({ q = '', page = 0 } = {}) => {
+    const query = new URLSearchParams({ page: String(page) });
+    if (q) query.set('q', q);
+    const res = await fetch(`/api/admin/items?${query}`);
+    if (!res.ok) throw new Error('Could not load items');
+    return res.json();
+};
+
+// The whole listing; null when it doesn't exist (or isn't shown to this person).
 export const fetchItem = async (id) => {
     const res = await fetch(`/api/items/get?id=${encodeURIComponent(id)}`);
+    if (res.status === 404) return null;
     if (!res.ok) throw new Error('Could not load item');
     return res.json();
 };
