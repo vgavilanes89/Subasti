@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import * as authService from '../api/auth';
 import * as accountApi from '../api/account';
 import * as avatarApi from '../api/avatar';
@@ -32,6 +32,9 @@ export const AuthProvider = ({ children }) => {
     // one in on login/signup/session-restore — the rest of the app (seller
     // profiles, reviews, messages) still reads other users from here.
     const [usersMap, setUsersMap] = useState(authService.getAllUsers());
+    // One request per person, however many screens ask, and no asking again for
+    // someone who isn't there (e.g. an old conversation with a deleted account).
+    const profileRequests = useRef(new Map());
 
     useEffect(() => {
         let cancelled = false;
@@ -169,15 +172,27 @@ export const AuthProvider = ({ children }) => {
     // for any real account, not just ones already in the map.
     const ensureUserLoaded = useCallback(async (id) => {
         if (!id || usersMap[id]) return usersMap[id];
-        try {
-            const res = await fetch(`/api/users/get?id=${encodeURIComponent(id)}`);
-            if (!res.ok) return null;
-            const profile = await res.json();
-            setUsersMap(prev => (prev[id] ? prev : { ...prev, [id]: profile }));
-            return profile;
-        } catch {
-            return null;
-        }
+        if (profileRequests.current.has(id)) return profileRequests.current.get(id);
+        const request = (async () => {
+            try {
+                const res = await fetch(`/api/users/get?id=${encodeURIComponent(id)}`);
+                if (!res.ok) {
+                    // Only "no such person" is remembered; a failed attempt may be tried again.
+                    if (res.status !== 404) profileRequests.current.delete(id);
+                    return null;
+                }
+                const profile = await res.json();
+                setUsersMap(prev => (prev[id] ? prev : { ...prev, [id]: profile }));
+                // The users map now holds them; don't keep a second copy here.
+                profileRequests.current.delete(id);
+                return profile;
+            } catch {
+                profileRequests.current.delete(id);
+                return null;
+            }
+        })();
+        profileRequests.current.set(id, request);
+        return request;
     }, [usersMap]);
 
     const updateProfile = async ({ profileName, phone, returnPolicy }) => {
