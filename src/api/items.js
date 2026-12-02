@@ -1,3 +1,4 @@
+import { queryString } from '../lib/queryString';
 export { getBidIncrement, getMinBid } from '../lib/bidding';
 
 async function parseErrorMessage(res, fallback) {
@@ -12,11 +13,7 @@ async function parseErrorMessage(res, fallback) {
 // One page of what can be bought now: { items, total, hasMore }. Cards only.
 // params: q, cat, sub, seller, sort, page.
 export const fetchCatalog = async (params, signal) => {
-    const query = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '' && value !== '*' && value !== 0) query.set(key, String(value));
-    });
-    const res = await fetch(`/api/items/list?${query}`, { signal });
+    const res = await fetch(`/api/items/list?${queryString(params)}`, { signal });
     if (!res.ok) throw new Error('Could not load items');
     return res.json();
 };
@@ -41,9 +38,7 @@ export const fetchMyListings = async () => {
 
 // The admin's list: { items, hasMore, stats }.
 export const fetchAdminItems = async ({ q = '', page = 0 } = {}) => {
-    const query = new URLSearchParams({ page: String(page) });
-    if (q) query.set('q', q);
-    const res = await fetch(`/api/admin/items?${query}`);
+    const res = await fetch(`/api/admin/items?${queryString({ q, page }, { skip: [''] })}`);
     if (!res.ok) throw new Error('Could not load items');
     return res.json();
 };
