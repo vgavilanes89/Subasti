@@ -54,7 +54,7 @@ const ForgotPasswordPage = ({ loc }) => {
     return (
         <div className="max-w-md mx-auto mt-8">
             <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
-                <h2 className="text-2xl font-bold text-center text-gray-800 mb-2">{L.title}</h2>
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-2">{L.title}</h1>
                 {status === 'sent' ? (
                     <div className="mt-4 p-4 bg-green-50 text-green-800 rounded-lg text-sm">{L.sent}</div>
                 ) : (

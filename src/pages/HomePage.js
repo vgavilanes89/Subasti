@@ -277,6 +277,7 @@ const HomePage = ({ loc, categories }) => {
 
   return (
     <div className="space-y-6">
+      <h1 className="sr-only">{loc === 'en' ? 'Subasti: auctions and marketplace in Costa Rica' : 'Subasti: subastas y mercado en Costa Rica'}</h1>
       <EscrowPanel loc={loc} />
       <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
         <aside className="hidden lg:block">

@@ -1,6 +1,11 @@
 import { randomUUID } from 'crypto';
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
+import { countHit, fingerprint } from '../_lib/dbRateLimit.js';
+import { getClientIp } from '../_lib/rateLimit.js';
+
+// Open to anyone, so capped per visitor.
+const SEARCHES_PER_HOUR = 300;
 
 // Search itself stays entirely client-side (instant filtering over the
 // already-loaded item list) — this is a fire-and-forget log call so admin
@@ -19,8 +24,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'query is required' });
   }
 
-  const userId = await getActiveUserId(req);
   const sql = getSql();
+  if ((await countHit(sql, `search:${fingerprint(getClientIp(req))}`, 3600)) > SEARCHES_PER_HOUR) return res.status(204).end();
+  const userId = await getActiveUserId(req);
   await sql`
     INSERT INTO search_events (id, query, result_count, user_id)
     VALUES (${`search_${randomUUID()}`}, ${query}, ${resultCount}, ${userId})

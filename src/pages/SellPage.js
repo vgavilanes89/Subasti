@@ -477,7 +477,7 @@ const SellPage = ({ loc, categories }) => {
     if (!user) {
         return (
             <div className="bg-white p-8 rounded-lg shadow-md border text-center">
-                <h2 className="text-2xl font-bold text-gray-800">{loc === 'en' ? 'Please log in to sell' : 'Por favor inicia sesión para vender'}</h2>
+                <h1 className="text-2xl font-bold text-gray-800">{loc === 'en' ? 'Please log in to sell' : 'Por favor inicia sesión para vender'}</h1>
                 <button onClick={() => navigate('/login')} className="mt-6 bg-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-purple-700 transition-colors">
                     {loc === 'en' ? 'Log In' : 'Iniciar Sesión'}
                 </button>
@@ -501,7 +501,7 @@ const SellPage = ({ loc, categories }) => {
     return (
         <div className="max-w-4xl mx-auto">
             <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
-                <h2 className="text-3xl font-bold text-center text-gray-800 mb-8">{isEdit ? L.editTitle : L.title}</h2>
+                <h1 className="text-3xl font-bold text-center text-gray-800 mb-8">{isEdit ? L.editTitle : L.title}</h1>
                 <form onSubmit={handleSubmit} className="space-y-8">
                     {/* Basic Info */}
                     <div>

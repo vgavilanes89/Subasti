@@ -64,7 +64,8 @@ test('the page shell loads nothing from other services and has no inline script'
 
 test('link previewers get the preview page before the app', () => {
   const sources = config.rewrites.map((r) => r.source);
-  assert.deepEqual(sources, ['/item/:id', '/seller/:id', '/(.*)']);
+  // The sitemap is a rewrite too; everything else falls through to the app last.
+  assert.deepEqual(sources, ['/item/:id', '/seller/:id', '/sitemap.xml', '/(.*)']);
   const bots = new RegExp(`^(?:${config.rewrites[0].has[0].value})$`);
   for (const agent of ['WhatsApp/2.23.20.0 A', 'facebookexternalhit/1.1', 'Mozilla/5.0 (compatible; Twitterbot/1.0)']) {
     assert.match(agent, bots);

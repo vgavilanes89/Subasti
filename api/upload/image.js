@@ -1,5 +1,10 @@
 import { put } from '@vercel/blob';
 import { getActiveUserId } from '../_lib/session.js';
+import { getSql } from '../_lib/db.js';
+import { countHit } from '../_lib/dbRateLimit.js';
+
+// Each photo is stored: enough for several listings an hour.
+const UPLOADS_PER_HOUR = 60;
 
 // Takes the raw image body (already downscaled/compressed client-side, so
 // this is one photo at a time — comfortably under Vercel's ~4.5MB request
@@ -40,6 +45,9 @@ export default async function handler(req, res) {
   const userId = await getActiveUserId(req);
   if (!userId) {
     return res.status(401).json({ error: 'Not authenticated' });
+  }
+  if ((await countHit(getSql(), `upload:${userId}`, 3600)) > UPLOADS_PER_HOUR) {
+    return res.status(429).json({ error: 'TOO_MANY_REQUESTS' });
   }
 
   const contentType = req.headers['content-type'] || '';

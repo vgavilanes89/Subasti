@@ -3,6 +3,11 @@ import { getActiveUserId } from '../_lib/session.js';
 import { toPublicThread, generateMessageId, getThreadById } from '../_lib/messages.js';
 import { sendEmail, escapeHtml } from '../_lib/notify.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
+import { countHit } from '../_lib/dbRateLimit.js';
+import { MESSAGE_MAX } from '../../src/data/messageLimits.js';
+
+// Every message sends an email, so a flood would fill someone's inbox.
+const MESSAGES_PER_10_MIN = 30;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -21,6 +26,9 @@ export default async function handler(req, res) {
   if (!text) {
     return res.status(400).json({ error: 'EMPTY_MESSAGE' });
   }
+  if (text.length > MESSAGE_MAX) {
+    return res.status(400).json({ error: 'MESSAGE_TOO_LONG' });
+  }
 
   const sql = getSql();
   const thread = await getThreadById(sql, threadId);
@@ -33,6 +41,10 @@ export default async function handler(req, res) {
 
   // Support chats stay open, so someone stuck confirming can still ask.
   if (thread.item_id !== 'admin_support' && await blockUnconfirmed(sql, userId, res)) return undefined;
+
+  if ((await countHit(sql, `message:${userId}`, 600)) > MESSAGES_PER_10_MIN) {
+    return res.status(429).json({ error: 'TOO_MANY_REQUESTS' });
+  }
 
   const id = generateMessageId();
   await sql`

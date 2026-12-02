@@ -30,7 +30,7 @@ const LoginPage = ({loc}) => {
     return (
         <div className="max-w-md mx-auto mt-8">
             <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
-                <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">{L.title}</h2>
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">{L.title}</h1>
                 {sessionExpired && !error && <div className="mb-4 p-3 bg-amber-50 text-amber-800 rounded-lg text-sm">{L.expired}</div>}
                 {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">{error}</div>}
                 <form onSubmit={handleSubmit} className="space-y-6">

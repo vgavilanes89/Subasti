@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://subasti.vercel.app/sitemap.xml

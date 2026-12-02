@@ -3,6 +3,7 @@ import { useMessages } from '../context/MessagesContext';
 import { useEnsureUsers } from '../lib/useEnsureUsers';
 import Avatar from './Avatar';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
+import { MESSAGE_MAX } from '../data/messageLimits';
 
 const displayName = (userId, users, loc, role) => {
     if (!userId) return role === 'seller' ? (loc === 'en' ? 'Seller' : 'Vendedor') : (loc === 'en' ? 'Buyer' : 'Comprador');
@@ -38,6 +39,7 @@ const ThreadBox = ({ thread, open, onToggle, label, counterpart, unread, user, u
         } catch (err) {
             // Other failures leave the draft in the box to retry.
             if (err.message === EMAIL_NOT_CONFIRMED) alert(emailNeededText(loc));
+            else if (err.message === 'TOO_MANY_REQUESTS') alert(L.tooMany);
         } finally {
             setSending(false);
         }
@@ -88,6 +90,7 @@ const ThreadBox = ({ thread, open, onToggle, label, counterpart, unread, user, u
                         <input
                             type="text"
                             value={draft}
+                            maxLength={MESSAGE_MAX}
                             onChange={e => setDraft(e.target.value)}
                             placeholder={L.typeMessage}
                             className="seller-input seller-input--grow"
@@ -153,6 +156,7 @@ const ChatPanel = ({
                 ? 'No conversations yet. Buyers can message you from your listings.'
                 : 'No conversations yet.',
         emailNotify: "You'll get an email whenever someone sends you a new message.",
+        tooMany: 'You are sending messages too fast. Wait a few minutes and try again.',
         withSeller: 'with seller',
         about: 'About',
     } : {
@@ -165,6 +169,7 @@ const ChatPanel = ({
                 ? 'Aún no hay conversaciones. Los compradores pueden escribirte desde tus publicaciones.'
                 : 'Aún no hay conversaciones.',
         emailNotify: 'Recibirás un correo cada vez que alguien te envíe un mensaje nuevo.',
+        tooMany: 'Estás enviando mensajes muy rápido. Espera unos minutos e intenta de nuevo.',
         withSeller: 'con el vendedor',
         about: 'Sobre',
     };
@@ -204,6 +209,7 @@ const ChatPanel = ({
         } catch (err) {
             // Other failures leave the draft in the box to retry.
             if (err.message === EMAIL_NOT_CONFIRMED) alert(emailNeededText(loc));
+            else if (err.message === 'TOO_MANY_REQUESTS') alert(L.tooMany);
         } finally {
             setSending(false);
         }
@@ -304,6 +310,7 @@ const ChatPanel = ({
                         <input
                             type="text"
                             value={messageDraft}
+                            maxLength={MESSAGE_MAX}
                             onChange={e => setMessageDraft(e.target.value)}
                             placeholder={L.typeMessage}
                             className="seller-input seller-input--grow"

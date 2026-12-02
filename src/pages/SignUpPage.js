@@ -227,7 +227,7 @@ const SignupPage = ({loc}) => {
     return (
         <div className="max-w-md mx-auto mt-8">
             <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
-                <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">{L.title}</h2>
+                <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">{L.title}</h1>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label className="text-sm font-bold text-gray-700 block mb-2 flex items-center gap-2">

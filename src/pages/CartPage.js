@@ -70,7 +70,7 @@ const CartPage = ({ loc }) => {
     if (cart.length === 0) {
         return (
             <div className="bg-white p-8 rounded-lg shadow-md border text-center">
-                <h2 className="text-2xl font-bold text-gray-800">{L.emptyCart}</h2>
+                <h1 className="text-2xl font-bold text-gray-800">{L.emptyCart}</h1>
                 <button onClick={() => navigate('/')} className="mt-6 bg-purple-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-purple-700 transition-colors">
                     {L.continueShopping}
                 </button>

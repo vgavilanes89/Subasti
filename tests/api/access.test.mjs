@@ -30,6 +30,7 @@ const PUBLIC = {
   'users/get': ['GET'], // public profile
   reviews: ['GET'], // public reviews
   page: ['GET'], // link previews
+  sitemap: ['GET'], // search engines
   'payments/webhook': ['POST'], // needs Stripe's signature
   'cron/auction-results': ['GET'], // open only while CRON_SECRET is unset
 };
