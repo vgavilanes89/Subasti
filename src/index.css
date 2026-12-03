@@ -1012,8 +1012,15 @@ code {
   color: var(--brand-navy);
 }
 
+/* In the slim bar the badge is plain underlined text, not a filled pill. */
 .escrow-panel-badge.escrow-bar-badge {
   margin: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  color: var(--brand-navy);
+  font-size: 0.8125rem;
+  text-decoration: underline;
 }
 
 .escrow-toggle {
