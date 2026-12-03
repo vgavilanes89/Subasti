@@ -20,7 +20,6 @@ const BRAND = (options) => ({
 });
 
 const MODEL = { key: 'model', label: label('Model', 'Modelo'), type: 'text' };
-const YEAR = { key: 'year', label: label('Year', 'Año'), type: 'text' };
 
 const PHONE_BRANDS = [
     opt('apple', 'Apple', 'Apple'), opt('samsung', 'Samsung', 'Samsung'), opt('xiaomi', 'Xiaomi', 'Xiaomi'),
@@ -180,21 +179,8 @@ const CARD_GAME = {
     options: [opt('pokemon', 'Pokémon', 'Pokémon'), opt('mtg', 'Magic: The Gathering', 'Magic: The Gathering'), opt('sports', 'Sports Cards', 'Tarjetas Deportivas'), opt('yugioh', 'Yu-Gi-Oh!', 'Yu-Gi-Oh!')].concat(OTHER),
 };
 
-const CAR_BRANDS = [
-    opt('toyota', 'Toyota', 'Toyota'), opt('honda', 'Honda', 'Honda'), opt('hyundai', 'Hyundai', 'Hyundai'),
-    opt('kia', 'Kia', 'Kia'), opt('nissan', 'Nissan', 'Nissan'), opt('suzuki', 'Suzuki', 'Suzuki'),
-    opt('ford', 'Ford', 'Ford'), opt('chevrolet', 'Chevrolet', 'Chevrolet'),
-];
-const MILEAGE = { key: 'mileage', label: label('Mileage (km)', 'Kilometraje (km)'), type: 'text' };
-const TRANSMISSION = {
-    key: 'transmission',
-    label: label('Transmission', 'Transmisión'),
-    type: 'select',
-    options: [opt('manual', 'Manual', 'Manual'), opt('automatic', 'Automatic', 'Automática')],
-};
-const ENGINE_SIZE = { key: 'engineSize', label: label('Engine Size (cc)', 'Cilindraje (cc)'), type: 'text' };
 const TIRE_SIZE = { key: 'tireSize', label: label('Tire Size', 'Medida de Llanta'), type: 'text' };
-const COMPATIBLE_BRAND = { key: 'compatibleBrand', label: label('Compatible Brand/Model', 'Marca/Modelo Compatible'), type: 'text' };
+const PART_NUMBER = { key: 'partNumber', label: label('Part Number', 'Número de Parte'), type: 'text' };
 
 // category -> { default: [...fields for any subcategory not listed below],
 //               subcategories: { [subCategoryName]: [...fields] } }
@@ -282,14 +268,13 @@ export const CATEGORY_ATTRIBUTES = {
     'Alimentos': {
         default: [],
     },
+    // Parts, tyres and accessories. Which vehicles they fit is not an attribute: it has
+    // its own form (src/components/FitmentEditor.js).
     'Vehículos': {
-        default: [BRAND(CAR_BRANDS), MODEL, YEAR],
+        default: [BRAND(), PART_NUMBER],
         subcategories: {
-            'Autos': [BRAND(CAR_BRANDS), MODEL, YEAR, MILEAGE, TRANSMISSION],
-            'Camiones': [BRAND(CAR_BRANDS), MODEL, YEAR, MILEAGE],
-            'Motos y ATV': [BRAND(), MODEL, YEAR, ENGINE_SIZE],
             'Llantas y Rines': [BRAND(), TIRE_SIZE],
-            'Repuestos y Accesorios': [COMPATIBLE_BRAND],
+            'Repuestos y Accesorios': [BRAND(), PART_NUMBER],
             'Audio para Carro': [BRAND()],
         },
     },

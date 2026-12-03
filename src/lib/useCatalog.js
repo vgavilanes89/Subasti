@@ -16,10 +16,14 @@ const remember = (key, state) => {
 
 const START = { ids: [], total: 0, hasMore: false, page: 0, loading: true, loadingMore: false, error: false };
 
-export function useCatalog({ q = '', cat = '*', subCat = '*', sort = 'newest', seller = '' }) {
+export function useCatalog({ q = '', cat = '*', subCat = '*', sort = 'newest', seller = '', vehicle }) {
     const { upsertItems, itemsById } = useItems();
     const query = (q ?? '').trim();
-    const key = JSON.stringify([query, cat, subCat, sort, seller]);
+    // Parts narrowed to a vehicle: the server reads these as fmake, fmodel and so on.
+    const fit = vehicle?.make ? {
+        fmake: vehicle.make, fmodel: vehicle.model, fyear: vehicle.year, ftrim: vehicle.trim, fengine: vehicle.engine, fdrive: vehicle.drivetrain,
+    } : {};
+    const key = JSON.stringify([query, cat, subCat, sort, seller, fit]);
     const keyRef = useRef(key);
     keyRef.current = key;
 
@@ -41,7 +45,7 @@ export function useCatalog({ q = '', cat = '*', subCat = '*', sort = 'newest', s
         const timer = setTimeout(async () => {
             setState(prev => ({ ...prev, loading: true, error: false }));
             try {
-                const page = await fetchCatalog({ q: query, cat, sub: subCat, sort, seller }, controller.signal);
+                const page = await fetchCatalog({ q: query, cat, sub: subCat, sort, seller, ...fit }, controller.signal);
                 upsertItems(page.items);
                 const next = { ...START, ids: page.items.map(i => i.id), total: page.total, hasMore: page.hasMore, loading: false };
                 remember(key, next);
@@ -61,7 +65,7 @@ export function useCatalog({ q = '', cat = '*', subCat = '*', sort = 'newest', s
         const startedWith = keyRef.current;
         setState(prev => ({ ...prev, loadingMore: true }));
         try {
-            const page = await fetchCatalog({ q: query, cat, sub: subCat, sort, seller, page: current.page + 1 });
+            const page = await fetchCatalog({ q: query, cat, sub: subCat, sort, seller, ...fit, page: current.page + 1 });
             if (keyRef.current !== startedWith) return;
             upsertItems(page.items);
             setState(prev => {
@@ -80,7 +84,8 @@ export function useCatalog({ q = '', cat = '*', subCat = '*', sort = 'newest', s
         } catch {
             if (keyRef.current === startedWith) setState(prev => ({ ...prev, loadingMore: false, error: true }));
         }
-    }, [query, cat, subCat, sort, seller, upsertItems]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key, upsertItems]);
 
     // Read through what is cached, so a bid placed on a listing's own page shows
     // on its card here too.

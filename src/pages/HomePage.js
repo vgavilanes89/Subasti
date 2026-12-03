@@ -6,6 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { useHomeFilters } from '../context/HomeFilterContext';
 import { PLACEHOLDER_IMG, CRC, CountdownTimer, itemCurrency } from '../components/Shared';
 import ShareButton from '../components/ShareButton';
+import VehicleFilter from '../components/VehicleFilter';
+import FitBadge, { fitCardClass } from '../components/FitBadge';
+import { useGarage } from '../context/GarageContext';
+import { VEHICLE_CATEGORY, bestFit } from '../data/vehicles';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
 import { useCatalog } from '../lib/useCatalog';
 import EscrowPanel from '../components/EscrowPanel';
@@ -20,7 +24,10 @@ const HomePage = ({ loc, categories }) => {
   
   // Use React Router for navigation
   const navigate = useNavigate();
-  const { q, setQ, cat, setCat, subCat, sort, setSort } = useHomeFilters();
+  const { q, setQ, cat, setCat, subCat, sort, setSort, vehicle } = useHomeFilters();
+  const { vehicles: garage } = useGarage();
+  // Which of the person's vehicles a part fits, to make it stand out.
+  const fitFor = (it) => (it.fitments || it.fitsAll ? bestFit(it, garage) : null);
 
   // Localization strings
   const L = loc === 'en' ? { 
@@ -86,7 +93,7 @@ const HomePage = ({ loc, categories }) => {
   const allCats = useMemo(() => ['*', ...Object.keys(categories)], [categories]);
 
   // The server searches, filters and sorts, and sends a page at a time.
-  const { results: showing, total, loading, loadingMore, hasMore, error, loadMore } = useCatalog({ q, cat, subCat, sort });
+  const { results: showing, total, loading, loadingMore, hasMore, error, loadMore } = useCatalog({ q, cat, subCat, sort, vehicle: cat === VEHICLE_CATEGORY ? vehicle : undefined });
 
   const categoryKeys = useMemo(() => Object.keys(categories), [categories]);
 
@@ -138,7 +145,7 @@ const HomePage = ({ loc, categories }) => {
 
   // Internal Component for this page
   const ProductCard = ({ it }) => (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group cursor-pointer" onClick={() => handleOpen(it.id)}>
+    <div className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group cursor-pointer ${fitCardClass(fitFor(it))}`} onClick={() => handleOpen(it.id)}>
       <div className="relative">
         <img src={it.image || PLACEHOLDER_IMG} alt={it.title} className="w-full h-48 object-cover rounded-t-lg" />
         
@@ -150,6 +157,7 @@ const HomePage = ({ loc, categories }) => {
         )}
 
         <ShareButton item={it} loc={loc} className="absolute top-12 right-2" />
+        <FitBadge item={it} loc={loc} className="absolute bottom-2 left-2" />
 
         {/* Favorite Button */}
         <button onClick={(e) => handleToggleFav(e, it.id)} className="absolute top-2 right-2 bg-white/70 backdrop-blur-sm p-1.5 rounded-full text-gray-600 hover:text-red-500 hover:bg-white transition-all" title={isFav(it.id) ? L.favRemove : L.favAdd}>
@@ -273,6 +281,8 @@ const HomePage = ({ loc, categories }) => {
           </div>
         </nav>
       </div>
+
+      {cat === VEHICLE_CATEGORY && <VehicleFilter loc={loc} />}
 
       {/* Grid */}
       <CardScroller>

@@ -16,6 +16,8 @@ import { acceptedMethods, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import ReportButton from '../components/ReportButton';
 import ShareButton from '../components/ShareButton';
+import { FitNotice, FitmentList } from '../components/FitmentList';
+import { VEHICLE_CATEGORY } from '../data/vehicles';
 import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle, summarize } from '../data/pageMeta';
@@ -376,6 +378,8 @@ const ItemViewPage = ({ loc }) => {
                             </div>
                         </div>
                         
+                        {item.category === VEHICLE_CATEGORY && <FitNotice item={item} loc={loc} />}
+
                         <EscrowPanel loc={loc} compact />
 
                         <div className="mt-6">
@@ -509,6 +513,7 @@ const ItemViewPage = ({ loc }) => {
                     );
                 })}
                 <p className="mt-3 text-gray-600">{item.description || L.noDescription}</p>
+                {item.category === VEHICLE_CATEGORY && <FitmentList item={item} loc={loc} />}
                 <div className="border-t mt-4 pt-4">
                     <h4 className="font-bold text-lg mb-2">{L.shipping}</h4>
                     <ul className="list-disc list-inside text-gray-600">

@@ -10,6 +10,8 @@ import { listingErrorText } from '../data/listingMessages';
 import { PAYMENT_METHODS, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
+import FitmentEditor, { EMPTY_FITMENT, fitmentFormValid } from '../components/FitmentEditor';
+import { VEHICLE_CATEGORY } from '../data/vehicles';
 
 // Reusable Form Components
 const FormSection = ({ title, children }) => (
@@ -58,6 +60,9 @@ const SellPage = ({ loc, categories }) => {
         shippingCost: '3000',
         currency: 'CRC',
         attributes: {},
+        // Vehicle parts: which vehicles it fits (or universal).
+        fitsAll: false,
+        fitments: [{ ...EMPTY_FITMENT }],
         // Which ways the buyer may pay; at least one must stay selected.
         paymentMethods: [...PAYMENT_METHODS],
     });
@@ -105,6 +110,13 @@ const SellPage = ({ loc, categories }) => {
                     shippingCost: item.shippingShip ? text(item.shippingCost) : prev.shippingCost,
                     currency: item.currency || 'CRC',
                     attributes: item.attributes || {},
+                    fitsAll: Boolean(item.fitsAll),
+                    fitments: item.fitments?.length
+                        ? item.fitments.map(f => ({
+                            make: f.make, model: f.model || '', trim: f.trim || '', drivetrain: f.drivetrain || '',
+                            yearFrom: text(f.yearFrom), yearTo: text(f.yearTo), engine: text(f.engine),
+                        }))
+                        : [{ ...EMPTY_FITMENT }],
                     paymentMethods: item.paymentMethods,
                 }));
                 setEditStatus(null);
@@ -173,6 +185,8 @@ const SellPage = ({ loc, categories }) => {
         paymentTitle: 'Accepted Payment Methods',
         paymentDesc: 'Choose how buyers can pay for this item. Select at least one.',
         paymentRequired: 'Select at least one accepted payment method.',
+        fitmentRequired: 'Say which vehicles this part fits (each needs a make), or tick "Universal".',
+        compatibleVehicles: 'Compatible vehicles',
         shippingOptions: 'Shipping Options',
         shippingDesc: 'Select how the buyer can receive your item.',
         ship: 'Ship this item',
@@ -240,6 +254,8 @@ const SellPage = ({ loc, categories }) => {
         paymentTitle: 'Métodos de Pago Aceptados',
         paymentDesc: 'Elige cómo pueden pagar los compradores este artículo. Selecciona al menos uno.',
         paymentRequired: 'Selecciona al menos un método de pago aceptado.',
+        fitmentRequired: 'Indica a qué vehículos les queda este repuesto (cada uno necesita una marca), o marca "Universal".',
+        compatibleVehicles: 'Vehículos compatibles',
         shippingOptions: 'Opciones de Envío',
         shippingDesc: 'Selecciona cómo el comprador puede recibir tu artículo.',
         ship: 'Enviar este artículo',
@@ -410,6 +426,10 @@ const SellPage = ({ loc, categories }) => {
             alert(L.paymentRequired);
             return;
         }
+        if (formData.category === VEHICLE_CATEGORY && !fitmentFormValid(formData)) {
+            alert(L.fitmentRequired);
+            return;
+        }
         if (formData.images.length === 0) {
             alert(L.errorMsg);
             return;
@@ -428,7 +448,7 @@ const SellPage = ({ loc, categories }) => {
         if (isEdit) {
             setSubmitting(true);
             try {
-                await updateMyListing(editId, formData);
+                await updateMyListing(editId, { ...formData, fitments: formData.fitments.filter(f => f.make.trim()) });
                 navigate(`/item/${editId}`);
             } catch (err) {
                 alert(listingErrorText(err.message, loc) || L.saveError);
@@ -443,6 +463,7 @@ const SellPage = ({ loc, categories }) => {
             sellerId: user.id,
             currency: formData.currency,
             ...formData,
+            fitments: formData.fitments.filter(f => f.make.trim()),
             price: Number(formData.price),
             buyNowPrice: formData.buyNowPrice ? Number(formData.buyNowPrice) : null,
             quantity: formData.saleType === 'buy' ? Number(formData.quantity) : 1,
@@ -468,7 +489,7 @@ const SellPage = ({ loc, categories }) => {
                 PAYMENT_METHOD_REQUIRED: L.paymentRequired,
                 [EMAIL_NOT_CONFIRMED]: emailNeededText(loc),
             };
-            alert(knownErrors[err.message] || L.publishError);
+            alert(knownErrors[err.message] || listingErrorText(err.message, loc) || L.publishError);
         } finally {
             setSubmitting(false);
         }
@@ -579,6 +600,17 @@ const SellPage = ({ loc, categories }) => {
                                     </FormField>
                                 ))}
                             </div>
+                        </FormSection>
+                    )}
+
+                    {/* Which vehicles a part is for */}
+                    {formData.category === VEHICLE_CATEGORY && (
+                        <FormSection title={L.compatibleVehicles}>
+                            <FitmentEditor
+                                value={{ fitsAll: formData.fitsAll, fitments: formData.fitments }}
+                                onChange={(next) => setFormData(prev => ({ ...prev, ...next }))}
+                                loc={loc}
+                            />
                         </FormSection>
                     )}
 

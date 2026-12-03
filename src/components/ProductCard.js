@@ -3,18 +3,21 @@ import { PLACEHOLDER_IMG, CRC, itemCurrency } from './Shared';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
 import { unavailableLabel } from '../lib/availability';
 import ShareButton from './ShareButton';
+import FitBadge, { useFit, fitCardClass } from './FitBadge';
 
 const ProductCard = ({ it, onOpen, loc, onToggleFav, isFav }) => {
     const L = loc === 'en'
         ? { favAdd: 'Add to favorites', favRemove: 'Remove from favorites', currentBid: 'Current Bid', price: 'Price', shipping: 'shipping' }
         : { favAdd: 'Agregar a favoritos', favRemove: 'Quitar de favoritos', currentBid: 'Oferta Actual', price: 'Precio', shipping: 'envío' };
     const gone = unavailableLabel(it, loc);
+    const found = useFit(it);
 
     return (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group">
+        <div className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group ${fitCardClass(found)}`}>
             <div className="relative">
                 <img src={it.image || PLACEHOLDER_IMG} alt={it.title} className="w-full h-48 object-cover rounded-t-lg cursor-pointer" onClick={() => onOpen?.(it.id)} />
                 {gone && <span className="card-gone">{gone}</span>}
+                <FitBadge item={it} loc={loc} className="absolute bottom-2 left-2" />
                 <ShareButton item={it} loc={loc} className={`absolute right-2 ${onToggleFav && isFav ? 'top-12' : 'top-2'}`} />
                 {onToggleFav && isFav && (
                     <button onClick={(e) => { e.stopPropagation(); onToggleFav(it.id); }} className="absolute top-2 right-2 bg-white/70 backdrop-blur-sm p-1.5 rounded-full text-gray-600 hover:text-red-500 hover:bg-white transition-all" title={isFav(it.id) ? L.favRemove : L.favAdd}>

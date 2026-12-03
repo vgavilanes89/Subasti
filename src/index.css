@@ -1059,6 +1059,38 @@ code {
   margin-bottom: 0.5rem;
 }
 
+/* Parts that fit the person's vehicle. */
+.fit-badge {
+  max-width: calc(100% - 1rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.fit-badge--fits {
+  background: #15803d;
+  color: #fff;
+}
+
+.fit-badge--maybe {
+  background: #fcd34d;
+  color: #1f2937;
+}
+
+/* An outline, because the border and shadow here are set by utility classes that win. */
+.card-fits {
+  outline: 3px solid #15803d;
+}
+
+.card-maybe {
+  outline: 3px solid #fcd34d;
+}
+
 .escrow-panel-header h3 {
   margin: 0 0 0.25rem;
   font-size: 1.125rem;

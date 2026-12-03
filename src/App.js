@@ -8,6 +8,7 @@ import { CartProvider } from './context/CartContext';
 import { HomeFilterProvider } from './context/HomeFilterContext';
 import { MessagesProvider } from './context/MessagesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
+import { GarageProvider } from './context/GarageContext';
 import { ShareProvider } from './context/ShareContext';
 
 // 2. Import Layout Components
@@ -77,7 +78,7 @@ function App() {
     'Oficina y Escuela': ['Útiles Escolares', 'Muebles de Oficina', 'Impresión', 'Otro'],
     'Jardín y Exterior': ['Plantas', 'Parrillas', 'Muebles de Exterior', 'Otro'],
     'Alimentos': ['Gourmet', 'Bebidas', 'Orgánicos', 'Otro'],
-    'Vehículos': ['Autos', 'Camiones', 'Repuestos y Accesorios', 'Motos y ATV', 'Llantas y Rines', 'Audio para Carro', 'Otro'],
+    'Vehículos': ['Repuestos y Accesorios', 'Llantas y Rines', 'Audio para Carro', 'Otro'],
   }), []);
 
   // Localization for Layout elements
@@ -110,6 +111,7 @@ function App() {
       <NotificationsProvider>
       <MessagesProvider>
       <ItemsProvider>
+        <GarageProvider>
         <CartProvider>
           <HomeFilterProvider>
           <ShareProvider loc={loc}>
@@ -199,6 +201,7 @@ function App() {
           </ShareProvider>
           </HomeFilterProvider>
         </CartProvider>
+        </GarageProvider>
       </ItemsProvider>
       </MessagesProvider>
       </NotificationsProvider>

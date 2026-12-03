@@ -32,6 +32,22 @@ const MESSAGES = {
         en: 'Select at least one accepted payment method.',
         es: 'Selecciona al menos un método de pago aceptado.',
     },
+    FITMENT_REQUIRED: {
+        en: 'Say which vehicles this part fits, or tick "Universal".',
+        es: 'Indica a qué vehículos les queda este repuesto, o marca "Universal".',
+    },
+    INVALID_FITMENT: {
+        en: 'Check the vehicles this part fits: each needs a make, and the years must make sense.',
+        es: 'Revisa los vehículos a los que les queda: cada uno necesita una marca y los años deben tener sentido.',
+    },
+    TOO_MANY_FITMENTS: {
+        en: 'That is too many vehicles. List up to 20, or mark the part as universal.',
+        es: 'Son demasiados vehículos. Indica hasta 20, o marca el repuesto como universal.',
+    },
+    CATEGORY_NOT_AVAILABLE: {
+        en: 'Cars, trucks and motorcycles can’t be sold here for now. Parts and accessories can.',
+        es: 'Por ahora no se pueden vender autos, camiones ni motos aquí. Los repuestos y accesorios sí.',
+    },
     IMAGES_REQUIRED: {
         en: 'Add at least one image.',
         es: 'Agrega al menos una imagen.',
