@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useItems } from '../context/ItemsContext';
 import { useReviews } from '../lib/useReviews';
 import { useCart } from '../context/CartContext';
@@ -24,6 +24,10 @@ const ItemViewPage = ({ loc }) => {
     // 1. Get ID from URL and tools from Context
     const { id } = useParams();
     const navigate = useNavigate();
+    // 'default' marks the first page of this visit to the site, e.g. a shared link
+    // opened in a new tab: there is nothing before it to go back to.
+    const { key: historyKey } = useLocation();
+    const goBack = () => (historyKey === 'default' ? navigate('/') : navigate(-1));
     const { items, isFav, toggleFav, placeBid, replaceItem, loadItem } = useItems();
     const { addToCart } = useCart();
     // We access 'users' map here to look up seller details by ID
@@ -333,7 +337,7 @@ const ItemViewPage = ({ loc }) => {
 
     return (
         <div>
-            <button className="tap-target text-purple-600 font-semibold mb-4 inline-flex items-center" onClick={() => navigate(-1)}>
+            <button className="tap-target text-purple-600 font-semibold mb-4 inline-flex items-center" onClick={goBack}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                 {L.back}
             </button>
