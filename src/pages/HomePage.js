@@ -191,12 +191,12 @@ const HomePage = ({ loc, categories }) => {
         {user && it.sellerId === user.id ? (
           <p className="text-center text-sm font-semibold text-gray-500 py-2">{L.yourListing}</p>
         ) : it.saleType === 'auc' ? (
-          <div className="flex items-center gap-2">
-            <button className="w-full bg-indigo-100 text-indigo-700 py-2 rounded-lg font-semibold hover:bg-indigo-200 transition-colors" onClick={(e) => handleBidClick(e, it.id)}>
+          <div className="flex items-stretch gap-2">
+            <button className="flex-1 min-w-0 px-1 text-sm leading-tight bg-indigo-100 text-indigo-700 py-2 rounded-lg font-semibold hover:bg-indigo-200 transition-colors" onClick={(e) => handleBidClick(e, it.id)}>
               {L.placeBid}
             </button>
             {it.buyNowPrice && (
-              <button className="w-full bg-indigo-500 text-white py-2 rounded-lg font-semibold hover:bg-indigo-600 transition-colors" onClick={(e) => { e.stopPropagation(); handleBuyNow(it.id); }}>
+              <button className="flex-1 min-w-0 px-1 text-sm leading-tight bg-indigo-500 text-white py-2 rounded-lg font-semibold hover:bg-indigo-600 transition-colors" onClick={(e) => { e.stopPropagation(); handleBuyNow(it.id); }}>
                 {L.buyNow}
               </button>
             )}
@@ -204,11 +204,11 @@ const HomePage = ({ loc, categories }) => {
         ) : it.quantity <= 0 ? (
           <p className="text-center text-sm font-semibold text-red-600 py-2">{L.outOfStock}</p>
         ) : (
-          <div className="flex items-center gap-2">
-            <button className="w-full bg-purple-100 text-purple-700 py-2 rounded-lg font-semibold hover:bg-purple-200 transition-colors" onClick={(e) => handleAddToCart(e, it.id)}>
+          <div className="flex items-stretch gap-2">
+            <button className="flex-1 min-w-0 px-1 text-sm leading-tight bg-purple-100 text-purple-700 py-2 rounded-lg font-semibold hover:bg-purple-200 transition-colors" onClick={(e) => handleAddToCart(e, it.id)}>
               {L.add}
             </button>
-            <button className="w-full bg-purple-600 text-white py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors" onClick={(e) => { e.stopPropagation(); handleBuyNow(it.id); }}>
+            <button className="flex-1 min-w-0 px-1 text-sm leading-tight bg-purple-600 text-white py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors" onClick={(e) => { e.stopPropagation(); handleBuyNow(it.id); }}>
               {L.buyNow}
             </button>
           </div>
