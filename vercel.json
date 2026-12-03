@@ -70,7 +70,7 @@
       ]
     },
     {
-      "source": "/api/((?!items/list$).*)",
+      "source": "/api/((?!items/(?:list|fitment-options)$).*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -25,8 +25,8 @@ test('every response carries the security headers', () => {
   assert.equal(site['Referrer-Policy'], 'strict-origin-when-cross-origin');
   assert.match(site['Strict-Transport-Security'], /max-age=\d{7,}/);
   assert.match(site['Permissions-Policy'], /camera=\(\)/);
-  // Every API response, except the public listing page, which sets its own short cache.
-  assert.equal(headersFor('/api/((?!items/list$).*)')['Cache-Control'], 'no-store');
+  // Every API response, except the public listing pages, which set their own short cache.
+  assert.equal(headersFor('/api/((?!items/(?:list|fitment-options)$).*)')['Cache-Control'], 'no-store');
 });
 
 test('the content policy stays strict', () => {

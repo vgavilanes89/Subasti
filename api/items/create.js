@@ -1,7 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { toPublicItem, generateItemId, generateItemNumber } from '../_lib/items.js';
-import { parseListingInput, saveUsedCondition, DAY_MS } from '../_lib/listing.js';
+import { parseListingInput, saveUsedCondition, saveFitments, DAY_MS } from '../_lib/listing.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   if (parsed.error) return res.status(400).json({ error: parsed.error });
   const {
     title, description, category, subCategory, condition, conditionDetail, currency, price, images,
-    shippingShip, shippingLocal, shippingCost, attributes, paymentMethods, usedCondition,
+    shippingShip, shippingLocal, shippingCost, attributes, paymentMethods, usedCondition, fitsAll, fitments,
   } = parsed.value;
 
   let quantity = 1;
@@ -68,7 +68,8 @@ export default async function handler(req, res) {
         )
         RETURNING *
       `;
-      const saved = await saveUsedCondition(sql, rows[0], usedCondition);
+      const withCondition = await saveUsedCondition(sql, rows[0], usedCondition);
+      const saved = await saveFitments(sql, withCondition, { fitsAll, fitments });
       return res.status(201).json(toPublicItem(saved, { includeReserve: true }));
     } catch (err) {
       if (err.code === UNIQUE_VIOLATION && (err.constraint || '').includes('item_number')) {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { normalizePaymentMethods, acceptedMethods } from '../../src/data/paymentMethods.js';
+import { VEHICLE_CATEGORY } from '../../src/data/vehicles.js';
 
 // The frontend does plain millisecond arithmetic on endAt (countdown timers,
 // `item.endAt < now` checks), so it must come back as an epoch-ms number,
@@ -43,6 +44,10 @@ export function toPublicItem(row, { includeReserve = false } = {}) {
     highestBidderId: row.highest_bidder_id,
     attributes: row.attributes || {},
     paymentMethods: acceptedMethods({ paymentMethods: row.payment_methods }),
+    // Which vehicles a part is for (only listed for vehicle parts, to keep the others small).
+    ...(row.category === VEHICLE_CATEGORY
+      ? { fitsAll: Boolean(row.fits_all), fitments: Array.isArray(row.fitments) ? row.fitments : [] }
+      : {}),
   };
 }
 

@@ -24,6 +24,7 @@ const PUBLIC = {
   cedula: ['GET'], // identity check during sign-up (bot check and limits)
   contact: ['POST'], // contact form
   'items/list': ['GET'], // browsing
+  'items/fitment-options': ['GET'], // the choices in the vehicle filter
   'items/get': ['GET'],
   'items/log-view': ['POST'], // analytics only
   'search/log': ['POST'], // analytics only

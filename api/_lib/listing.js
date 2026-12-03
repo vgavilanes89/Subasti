@@ -3,6 +3,7 @@ import { del } from '@vercel/blob';
 import { sanitizeAttributes, parsePaymentMethods } from './items.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { USED_CONDITIONS } from '../../src/data/usedConditions.js';
+import { VEHICLE_CATEGORY, REMOVED_VEHICLE_SUBCATEGORIES, cleanFitments } from '../../src/data/vehicles.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const AUCTION_DAYS = [1, 3, 7, 15, 21];
@@ -45,6 +46,13 @@ export function parseListingInput(body) {
 
   if (!title || title.length < 10) return { error: 'INVALID_TITLE' };
   if (!category) return { error: 'INVALID_CATEGORY' };
+  // Whole vehicles aren't sold here for now; parts and accessories are.
+  if (category === VEHICLE_CATEGORY && REMOVED_VEHICLE_SUBCATEGORIES.includes(subCategory)) return { error: 'CATEGORY_NOT_AVAILABLE' };
+  // A part says which vehicles it is for (or that it is universal).
+  const fitment = category === VEHICLE_CATEGORY
+    ? cleanFitments(body.fitments, body.fitsAll, { required: true })
+    : { value: { fitsAll: false, fitments: [] } };
+  if (fitment.error) return { error: fitment.error };
   if (!Number.isFinite(price) || price <= 0) return { error: 'INVALID_PRICE' };
   if (!paymentMethods) return { error: 'PAYMENT_METHOD_REQUIRED' };
   if (images.length === 0) return { error: 'IMAGES_REQUIRED' };
@@ -54,6 +62,7 @@ export function parseListingInput(body) {
     value: {
       title, description, category, subCategory, condition, conditionDetail, usedCondition, currency, price, images,
       shippingShip, shippingLocal, shippingCost, attributes, paymentMethods, quantity,
+      fitsAll: fitment.value.fitsAll, fitments: fitment.value.fitments,
       reservePrice: positive(body.reservePrice),
       buyNowPrice: positive(body.buyNowPrice),
     },
@@ -68,6 +77,23 @@ export async function saveUsedCondition(sql, row, usedCondition) {
     return { ...row, used_condition: usedCondition };
   } catch (err) {
     console.error('Could not save the used condition (has sql/025 been run?):', err.message);
+    return row;
+  }
+}
+
+// Saved apart from the rest, like the used condition, so publishing and editing
+// still work before sql/030 adds the columns. Returns the row as it now stands.
+export async function saveFitments(sql, row, { fitsAll, fitments }) {
+  const had = row.fits_all || (Array.isArray(row.fitments) && row.fitments.length > 0);
+  if (row.category !== VEHICLE_CATEGORY && !had) return row;
+  try {
+    const rows = await sql`
+      UPDATE items SET fits_all = ${fitsAll}, fitments = ${JSON.stringify(fitments)}::jsonb
+      WHERE id = ${row.id} RETURNING *
+    `;
+    return rows[0] || row;
+  } catch (err) {
+    console.error('Could not save which vehicles it fits (has sql/030 been run?):', err.message);
     return row;
   }
 }
