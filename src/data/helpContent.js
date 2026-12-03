@@ -185,7 +185,7 @@ export const HELP_TOPICS = [
                 a: [
                     T('Log in and click Sell. You will add:', 'Inicia sesión y haz clic en Vender. Agregarás:'),
                     { list: [
-                        T('Up to 5 photos, a title and a description, plus details for the category.', 'Hasta 5 fotos, un título y una descripción, además de detalles de la categoría.'),
+                        T('3 to 5 photos, a title and a description, plus details for the category.', 'De 3 a 5 fotos, un título y una descripción, además de detalles de la categoría.'),
                         T('A price in colones or dollars, as a fixed price or an auction (starting bid, optional reserve, optional Buy Now, duration).', 'Un precio en colones o dólares, a precio fijo o como subasta (puja inicial, reserva opcional, Compra Inmediata opcional, duración).'),
                         T('Shipping, local pickup or both.', 'Envío, recogida local o ambos.'),
                         T('Which payment methods you accept (at least one).', 'Qué métodos de pago aceptas (al menos uno).'),

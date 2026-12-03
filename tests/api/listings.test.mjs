@@ -51,7 +51,7 @@ test('an auction with bids is locked while it runs', async () => {
 test('removing erases an untouched listing and its photos, but keeps one with history', async () => {
   const [seller, buyer] = [await makeUser(), await makeUser()];
   const photo = 'https://abc.public.blob.vercel-storage.com/items/only-here.jpg';
-  const untouched = await makeListing(seller, { images: [photo] });
+  const untouched = await makeListing(seller, { images: [photo, 'https://images.example.test/x2.jpg', 'https://images.example.test/x3.jpg'] });
   assert.equal((await manage(seller, untouched, 'remove')).status, 200);
   assert.equal(await row('items', untouched.id), undefined);
   assert.ok(deleted.includes(photo));
@@ -68,8 +68,9 @@ test('removing erases an untouched listing and its photos, but keeps one with hi
 test("a photo that another listing uses is not deleted", async () => {
   const seller = await makeUser();
   const shared = 'https://abc.public.blob.vercel-storage.com/items/shared.jpg';
-  const first = await makeListing(seller, { images: [shared] });
-  await makeListing(seller, { images: [shared] });
+  const others = ['https://images.example.test/y2.jpg', 'https://images.example.test/y3.jpg'];
+  const first = await makeListing(seller, { images: [shared, ...others] });
+  await makeListing(seller, { images: [shared, ...others] });
   await manage(seller, first, 'remove');
   assert.equal(deleted.includes(shared), false);
 });

@@ -3,6 +3,7 @@ import { del } from '@vercel/blob';
 import { sanitizeAttributes, parsePaymentMethods } from './items.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { USED_CONDITIONS } from '../../src/data/usedConditions.js';
+import { MIN_LISTING_IMAGES } from '../../src/data/listingMessages.js';
 import { VEHICLE_CATEGORY, REMOVED_VEHICLE_SUBCATEGORIES, cleanFitments } from '../../src/data/vehicles.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,7 +56,7 @@ export function parseListingInput(body) {
   if (fitment.error) return { error: fitment.error };
   if (!Number.isFinite(price) || price <= 0) return { error: 'INVALID_PRICE' };
   if (!paymentMethods) return { error: 'PAYMENT_METHOD_REQUIRED' };
-  if (images.length === 0) return { error: 'IMAGES_REQUIRED' };
+  if (images.length < MIN_LISTING_IMAGES) return { error: 'IMAGES_REQUIRED' };
   if (images.length > MAX_IMAGES) return { error: 'TOO_MANY_IMAGES' };
 
   return {

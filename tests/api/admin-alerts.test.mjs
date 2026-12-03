@@ -72,7 +72,7 @@ test('card forms are card only', async () => {
   const item = (await call('items/create', { as: seller, body: {
     title: 'Listing priced in dollars', description: 'A listing used only to check what a card payment is allowed to use.',
     saleType: 'buy', category: 'Electronics', currency: 'USD', price: 20, quantity: 1,
-    images: ['https://images.example.test/a.jpg'], shippingLocal: true, paymentMethods: ['card'],
+    images: ['https://images.example.test/a.jpg', 'https://images.example.test/b.jpg', 'https://images.example.test/c.jpg'], shippingLocal: true, paymentMethods: ['card'],
   } })).body;
   await call('payments/create-intent', { as: buyer, body: { items: [{ id: item.id, qty: 1 }], fulfillment: 'pickup' } });
   const made = stripe.at(-1).params;

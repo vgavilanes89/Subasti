@@ -6,7 +6,7 @@ import { tCategory, tSubCategory } from '../data/i18n';
 import { getAttributeFields, fieldLabel } from '../data/categoryAttributes';
 import { uploadImage } from '../api/upload';
 import { fetchItem, fetchMyListingStates } from '../api/items';
-import { listingErrorText } from '../data/listingMessages';
+import { listingErrorText, MIN_LISTING_IMAGES } from '../data/listingMessages';
 import { PAYMENT_METHODS, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
@@ -170,12 +170,12 @@ const SellPage = ({ loc, categories }) => {
         days21: '21 Days',
         endsOn: 'Ends on',
         images: 'Images',
-        imageDesc: 'Drag & drop images here, or click to select files. (Max 5)',
+        imageDesc: 'Drag & drop images here, or click to select files. (Min 3, max 5)',
         uploadingImages: 'Uploading images…',
         addImage: 'Add Image',
         publish: 'Publish Item',
         publishing: 'Publishing…',
-        errorMsg: 'Please add at least one image to publish your item.',
+        errorMsg: 'Please add at least 3 images to publish your item.',
         titleLengthError: 'Title must be at least 10 characters long.',
         descLengthError: 'Description must be at least 15 words long.',
         buyNowPriceError: 'Buy Now price must be at least 15% higher than the starting bid.',
@@ -239,12 +239,12 @@ const SellPage = ({ loc, categories }) => {
         days21: '21 Días',
         endsOn: 'Termina el',
         images: 'Imágenes',
-        imageDesc: 'Arrastra y suelta imágenes aquí, o haz clic para seleccionar archivos. (Máx 5)',
+        imageDesc: 'Arrastra y suelta imágenes aquí, o haz clic para seleccionar archivos. (Mín 3, máx 5)',
         uploadingImages: 'Subiendo imágenes…',
         addImage: 'Agregar Imagen',
         publish: 'Publicar Artículo',
         publishing: 'Publicando…',
-        errorMsg: 'Por favor, agrega al menos una imagen para publicar tu artículo.',
+        errorMsg: 'Por favor, agrega al menos 3 imágenes para publicar tu artículo.',
         titleLengthError: 'El título debe tener al menos 10 caracteres.',
         descLengthError: 'La descripción debe tener al menos 15 palabras.',
         buyNowPriceError: 'El precio de Compra Inmediata debe ser al menos 15% más alto que la oferta inicial.',
@@ -430,7 +430,7 @@ const SellPage = ({ loc, categories }) => {
             alert(L.fitmentRequired);
             return;
         }
-        if (formData.images.length === 0) {
+        if (formData.images.length < MIN_LISTING_IMAGES) {
             alert(L.errorMsg);
             return;
         }
@@ -793,6 +793,9 @@ const SellPage = ({ loc, categories }) => {
                                 </div>
                             ))}
                         </div>
+                        {formData.images.length < MIN_LISTING_IMAGES && (
+                            <p className="mt-3 text-sm text-red-600" role="alert">{L.errorMsg} ({formData.images.length}/{MIN_LISTING_IMAGES})</p>
+                        )}
                     </FormSection>
                     
                     <button type="submit" disabled={submitting || uploadingImages} className="w-full bg-purple-600 text-white py-4 mt-6 rounded-lg font-semibold text-lg hover:bg-purple-700 transition-colors disabled:opacity-60">{submitting ? (isEdit ? L.saving : L.publishing) : (uploadingImages ? L.uploadingImages : (isEdit ? L.save : L.publish))}</button>

@@ -62,6 +62,7 @@ test('listing input is checked and cleaned', () => {
   assert.equal(error({ price: 0 }), 'INVALID_PRICE');
   assert.equal(error({ images: [] }), 'IMAGES_REQUIRED');
   assert.equal(error({ images: ['javascript:alert(1)', 'data:image/png;base64,AAAA'] }), 'IMAGES_REQUIRED');
+  assert.equal(error({ images: ['https://a.test/1.jpg', 'https://a.test/2.jpg'] }), 'IMAGES_REQUIRED');
   assert.equal(error({ images: Array(6).fill('https://a.test/x.jpg') }), 'TOO_MANY_IMAGES');
   assert.equal(error({ paymentMethods: ['cash'] }), 'PAYMENT_METHOD_REQUIRED');
   assert.equal(parseListingInput(listingForm({ quantity: 2.9 })).value.quantity, 2);

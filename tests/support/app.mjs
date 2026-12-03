@@ -68,7 +68,7 @@ export const listingForm = (over = {}) => ({
   price: 10000,
   quantity: 3,
   auctionDuration: '7',
-  images: ['https://images.example.test/photo.jpg'],
+  images: ['https://images.example.test/photo.jpg', 'https://images.example.test/photo2.jpg', 'https://images.example.test/photo3.jpg'],
   shippingShip: true,
   shippingCost: 2000,
   shippingLocal: true,

@@ -1,4 +1,6 @@
 // Why a seller can't edit or delete a listing, and what can go wrong trying.
+export const MIN_LISTING_IMAGES = 3;
+
 const MESSAGES = {
     HAS_BIDS: {
         en: 'This auction has bids, so it can no longer be changed.',
@@ -49,8 +51,8 @@ const MESSAGES = {
         es: 'Por ahora no se pueden vender autos, camiones ni motos aquí. Los repuestos y accesorios sí.',
     },
     IMAGES_REQUIRED: {
-        en: 'Add at least one image.',
-        es: 'Agrega al menos una imagen.',
+        en: `Add at least ${MIN_LISTING_IMAGES} images.`,
+        es: `Agrega al menos ${MIN_LISTING_IMAGES} imágenes.`,
     },
 };
 
