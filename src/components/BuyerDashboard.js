@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PLACEHOLDER_IMG, formatMoney, StatCard, ProfilePageItemList, CountdownTimer } from './Shared';
 import { useMessages } from '../context/MessagesContext';
+import { displayName } from '../data/business';
 import { useItemsByIds } from '../context/ItemsContext';
 import ChatPanel from './ChatPanel';
 import * as ordersApi from '../api/orders';
@@ -113,7 +114,7 @@ const BuyerOrderCard = ({
                         {order.itemTitle}
                     </button>
                     <p className="text-sm text-gray-600">
-                        {L.seller}: <span className="font-medium">{seller?.profileName || '—'}</span>
+                        {L.seller}: <span className="font-medium">{displayName(seller) || '—'}</span>
                         {' · '}{L.purchased}: {formatDate(order.purchasedAt)}
                     </p>
                     {order.orderType === 'auction_won' && (

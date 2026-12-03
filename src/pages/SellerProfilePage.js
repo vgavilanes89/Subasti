@@ -9,6 +9,8 @@ import { removeReview } from '../api/reviews';
 import ProductCard from '../components/ProductCard';
 import Avatar from '../components/Avatar';
 import ReportButton from '../components/ReportButton';
+import BusinessBadge from '../components/BusinessBadge';
+import { displayName } from '../data/business';
 import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle } from '../data/pageMeta';
@@ -19,9 +21,11 @@ const SellerProfilePage = ({ loc }) => {
     const { user, users, ensureUserLoaded } = useAuth();
     const { isFav, toggleFav } = useItems();
     // Only what can still be bought, as on the home page, a page at a time.
-    const { results: sellerItems, total: sellerTotal, loading: listingsLoading, hasMore, loadingMore, loadMore } = useCatalog({ seller: id });
+    const [search, setSearch] = useState('');
+    const { results: sellerItems, total: sellerTotal, loading: listingsLoading, hasMore, loadingMore, loadMore } = useCatalog({ seller: id, q: search });
 
     const seller = users[id];
+    const business = seller?.business || null;
 
     // Which id came back empty, so "not found" only shows once we know.
     const [missingId, setMissingId] = useState(null);
@@ -32,11 +36,17 @@ const SellerProfilePage = ({ loc }) => {
         return () => { cancelled = true; };
     }, [id, users, ensureUserLoaded]);
 
-    usePageMeta(seller ? { title: pageTitle(seller.profileName) } : null);
+    usePageMeta(seller ? { title: pageTitle(displayName(seller)) } : null);
     const L = loc === 'en' ? {
         title: "'s Profile",
         listings: "'s Listings",
         noListings: "This seller has no active listings.",
+        noMatches: 'Nothing here matches your search.',
+        searchPlaceholder: 'Search this shop…',
+        registeredAs: 'Registered as',
+        website: 'Website',
+        phone: 'Phone',
+        businessListings: 'Everything sold by',
         back: "Back",
         reviewsTitle: "Seller Reviews",
         reviewsFrom: "from",
@@ -54,6 +64,12 @@ const SellerProfilePage = ({ loc }) => {
         title: "Perfil de",
         listings: "Artículos de",
         noListings: "Este vendedor no tiene artículos activos.",
+        noMatches: 'Nada aquí coincide con tu búsqueda.',
+        searchPlaceholder: 'Buscar en esta tienda…',
+        registeredAs: 'Inscrita como',
+        website: 'Sitio web',
+        phone: 'Teléfono',
+        businessListings: 'Todo lo que vende',
         back: "Atrás",
         reviewsTitle: "Reseñas del Vendedor",
         reviewsFrom: "de",
@@ -126,9 +142,25 @@ const SellerProfilePage = ({ loc }) => {
             </button>
             <div className="bg-white p-6 rounded-lg shadow-md border mb-6">
                 <div className="flex items-center gap-4">
-                    <Avatar name={seller.profileName} src={seller.avatarUrl} size={72} />
-                    <h1 className="text-3xl font-bold">{loc === 'en' ? `${seller.profileName}${L.title}` : `${L.title} ${seller.profileName}`}</h1>
+                    <Avatar name={displayName(seller)} src={seller.avatarUrl} size={72} />
+                    <div className="min-w-0">
+                        <h1 className="text-3xl font-bold break-words">{business ? business.name : (loc === 'en' ? `${seller.profileName}${L.title}` : `${L.title} ${seller.profileName}`)}</h1>
+                        {business && <BusinessBadge person={seller} loc={loc} className="mt-1" />}
+                    </div>
                 </div>
+                {business && (
+                    <div className="mt-3 space-y-1">
+                        {business.description && <p className="text-gray-700 whitespace-pre-line break-words">{business.description}</p>}
+                        <p className="text-sm text-gray-500">{L.registeredAs}: {business.legalName} · {business.cedulaJuridica}</p>
+                        {(business.website || business.phone) && (
+                            <p className="text-sm text-gray-700 break-words">
+                                {business.website && <>{L.website}: <a href={business.website} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-purple-600 hover:underline">{business.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></>}
+                                {business.website && business.phone && ' · '}
+                                {business.phone && <>{L.phone}: <a href={`tel:${business.phone.replace(/[^+\d]/g, '')}`} className="text-purple-600 hover:underline">{business.phone}</a></>}
+                            </p>
+                        )}
+                    </div>
+                )}
                 {ratingLine(L.asSeller, average, count)}
                 {ratingLine(L.asBuyerLabel, asBuyer.average, asBuyer.count)}
                 <p className="text-gray-500 mt-1">{`${seller.city}, ${seller.province}`}</p>
@@ -154,13 +186,18 @@ const SellerProfilePage = ({ loc }) => {
                 </div>
             )}
 
-            <h2 className="text-2xl font-bold mb-4">{loc === 'en' ? `${seller.profileName}${L.listings}` : `${L.listings} ${seller.profileName}`} ({sellerTotal})</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 className="text-2xl font-bold">{business ? `${L.businessListings} ${business.name}` : (loc === 'en' ? `${seller.profileName}${L.listings}` : `${L.listings} ${seller.profileName}`)} ({sellerTotal})</h2>
+                {(business || search) && (
+                    <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={L.searchPlaceholder} aria-label={L.searchPlaceholder} className="w-full sm:w-64 p-2 border border-gray-300 rounded-lg text-sm focus:ring-purple-500 focus:border-purple-500" />
+                )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {sellerItems.length > 0 ? (
                     sellerItems.map(it => <ProductCard key={it.id} it={it} onOpen={handleOpen} loc={loc} isFav={isFav} onToggleFav={toggleFav} />)
                 ) : (
                     <div className="col-span-full text-center text-gray-500 py-16">
-                        <h3 className="text-xl font-semibold">{listingsLoading ? (loc === 'en' ? 'Loading…' : 'Cargando…') : L.noListings}</h3>
+                        <h3 className="text-xl font-semibold">{listingsLoading ? (loc === 'en' ? 'Loading…' : 'Cargando…') : (search.trim() ? L.noMatches : L.noListings)}</h3>
                     </div>
                 )}
             </div>

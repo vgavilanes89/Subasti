@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { toPublicUser } from '../_lib/users.js';
+import { toOwnBusiness, loadBusiness } from '../_lib/business.js';
 import { toPublicOrder } from '../_lib/orders.js';
 import { toPublicItem } from '../_lib/items.js';
 
@@ -107,6 +108,7 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     profile: toPublicUser(userRows[0]),
+    business: await loadBusiness(sql, userRows[0].id, { activeOnly: false }).then((row) => (row ? toOwnBusiness(row) : null)),
     stats: {
       spentByCurrency,
       earnedByCurrency,

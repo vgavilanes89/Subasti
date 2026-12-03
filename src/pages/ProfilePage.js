@@ -12,6 +12,7 @@ import SavedPaymentsSection from '../components/SavedPaymentsSection';
 import { useWallet } from '../lib/useWallet';
 import ChatPanel from '../components/ChatPanel';
 import GaragePanel from '../components/GaragePanel';
+import BusinessPanel from '../components/BusinessPanel';
 import Avatar from '../components/Avatar';
 import { prepareAvatar } from '../lib/prepareAvatar';
 import { fetchBuyerOrders, fetchSellerOrders } from '../api/orders';
@@ -76,6 +77,7 @@ const ProfilePage = ({ loc }) => {
         tabBuying: 'Buying',
         tabWallet: 'Addresses & Payments',
         tabGarage: 'Garage',
+        tabBusiness: 'Business',
         tabSelling: 'Selling',
         tabMessages: 'Messages',
         notifications: 'Notifications',
@@ -133,6 +135,7 @@ const ProfilePage = ({ loc }) => {
         tabBuying: 'Compras',
         tabWallet: 'Direcciones y Pagos',
         tabGarage: 'Garaje',
+        tabBusiness: 'Empresa',
         tabSelling: 'Ventas',
         tabMessages: 'Mensajes',
         notifications: 'Notificaciones',
@@ -357,6 +360,7 @@ const ProfilePage = ({ loc }) => {
         { id: 'wallet', label: L.tabWallet },
         { id: 'garage', label: L.tabGarage },
         { id: 'selling', label: L.tabSelling },
+        { id: 'business', label: L.tabBusiness },
         { id: 'messages', label: L.tabMessages, badge: messagesBadge },
     ];
 
@@ -560,6 +564,12 @@ const ProfilePage = ({ loc }) => {
             {activeTab === 'garage' && (
                 <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
                     <GaragePanel loc={loc} />
+                </div>
+            )}
+
+            {activeTab === 'business' && (
+                <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <BusinessPanel loc={loc} />
                 </div>
             )}
 

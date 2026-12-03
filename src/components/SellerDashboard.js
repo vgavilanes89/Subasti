@@ -9,6 +9,7 @@ import {
     StatCard,
 } from './Shared';
 import { saleTypeBadge } from '../data/i18n';
+import { displayName } from '../data/business';
 import * as sellerApi from '../api/seller';
 import { useMessages } from '../context/MessagesContext';
 import { useEnsureUsers } from '../lib/useEnsureUsers';
@@ -251,7 +252,7 @@ const SellerDashboard = ({ user, users, items, loc }) => {
 
     const buyerName = (buyerId) => {
         if (buyerId.startsWith('guest')) return L.anonymous;
-        return users[buyerId]?.profileName || L.anonymous;
+        return displayName(users[buyerId]) || L.anonymous;
     };
 
     const formatDate = (ts) => {

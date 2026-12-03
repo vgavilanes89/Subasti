@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { toPublicUser, PROFILE_NAME_REGEX } from '../_lib/users.js';
+import { matchesBusinessName } from '../_lib/business.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -34,6 +35,9 @@ export default async function handler(req, res) {
 
   try {
     const sql = getSql();
+    if (await matchesBusinessName(sql, profileName, userId)) {
+      return res.status(409).json({ error: 'Profile name is already taken' });
+    }
     const rows = await sql`
       UPDATE users SET profile_name = ${profileName}, phone = ${phone}, return_policy = ${returnPolicy || null}
       WHERE id = ${userId}

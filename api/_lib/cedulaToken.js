@@ -27,3 +27,19 @@ export function verifiedNameFor(token, cedula) {
     return null;
   }
 }
+
+// Proof that the company registry returned a name for this cédula jurídica, for
+// this person. A business can only be created with one, so its registered name
+// is the registry's and never what the browser says.
+export const createBusinessToken = (userId, cedulaJuridica, legalName) =>
+  jwt.sign({ uid: String(userId), nite: cedulaJuridica, name: legalName }, `${getSecret()}:business`, { expiresIn: TTL_SECONDS });
+
+export function verifiedBusinessFor(token, userId, cedulaJuridica) {
+  if (typeof token !== 'string' || !token) return null;
+  try {
+    const payload = jwt.verify(token, `${getSecret()}:business`);
+    return payload.uid === String(userId) && payload.nite === cedulaJuridica && payload.name ? payload.name : null;
+  } catch {
+    return null;
+  }
+}

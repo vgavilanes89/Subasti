@@ -18,6 +18,8 @@ import ReportButton from '../components/ReportButton';
 import ShareButton from '../components/ShareButton';
 import { FitNotice, FitmentList } from '../components/FitmentList';
 import { VEHICLE_CATEGORY } from '../data/vehicles';
+import { displayName } from '../data/business';
+import BusinessBadge from '../components/BusinessBadge';
 import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle, summarize } from '../data/pageMeta';
@@ -463,8 +465,9 @@ const ItemViewPage = ({ loc }) => {
                             <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200 mt-4">
                                 <p className="flex items-center gap-2 flex-wrap">
                                     <b>{L.soldBy}:</b>
-                                    <Avatar name={seller.profileName} src={seller.avatarUrl} size={28} />
-                                    <button onClick={() => handleSellerClick(seller.id)} className="tap-target text-purple-600 hover:underline font-semibold">{seller.profileName}</button>
+                                    <Avatar name={displayName(seller)} src={seller.avatarUrl} size={28} />
+                                    <button onClick={() => handleSellerClick(seller.id)} className="tap-target text-purple-600 hover:underline font-semibold">{displayName(seller)}</button>
+                                    <BusinessBadge person={seller} loc={loc} />
                                     {averageRating > 0 && (
                                         <span className="inline-flex items-center">
                                             <StarRating rating={averageRating} />

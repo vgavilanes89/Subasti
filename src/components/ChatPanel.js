@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useMessages } from '../context/MessagesContext';
 import { useEnsureUsers } from '../lib/useEnsureUsers';
 import Avatar from './Avatar';
+import { displayName as nameOf } from '../data/business';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { MESSAGE_MAX } from '../data/messageLimits';
 
 const displayName = (userId, users, loc, role) => {
     if (!userId) return role === 'seller' ? (loc === 'en' ? 'Seller' : 'Vendedor') : (loc === 'en' ? 'Buyer' : 'Comprador');
     if (userId.startsWith('guest')) return loc === 'en' ? 'Guest buyer' : 'Comprador invitado';
-    return users[userId]?.profileName || (loc === 'en' ? 'User' : 'Usuario');
+    return nameOf(users[userId]) || (loc === 'en' ? 'User' : 'Usuario');
 };
 
 // One conversation, as its own box that expands/collapses independently of

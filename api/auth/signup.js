@@ -5,6 +5,7 @@ import { createRateLimiter, getClientIp } from '../_lib/rateLimit.js';
 import { createSessionToken, setSessionCookie } from '../_lib/session.js';
 import { parseSignupInput, validateSignupInput, toPublicUser, generateAccountNumber } from '../_lib/users.js';
 import { verifiedNameFor } from '../_lib/cedulaToken.js';
+import { matchesBusinessName } from '../_lib/business.js';
 import { TERMS_VERSION } from '../../src/data/legal.js';
 import { confirmationOn, sendConfirmationEmail } from '../_lib/emailConfirm.js';
 
@@ -46,6 +47,9 @@ export default async function handler(req, res) {
 
   try {
     const sql = getSql();
+    if (await matchesBusinessName(sql, fields.profileName)) {
+      return res.status(409).json({ error: 'Profile name is already taken' });
+    }
     const passwordHash = await bcrypt.hash(fields.password, 10);
 
     let attempt = 0;

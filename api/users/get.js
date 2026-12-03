@@ -1,5 +1,6 @@
 import { getSql } from '../_lib/db.js';
 import { toPublicProfile } from '../_lib/users.js';
+import { toPublicBusiness, loadBusiness } from '../_lib/business.js';
 
 // Public seller lookup — item pages and seller profile pages need to show
 // a seller's name/location to any visitor, not just users already present
@@ -20,5 +21,6 @@ export default async function handler(req, res) {
   if (!rows[0]) {
     return res.status(404).json({ error: 'User not found' });
   }
-  return res.status(200).json(toPublicProfile(rows[0]));
+  const business = await loadBusiness(sql, id);
+  return res.status(200).json({ ...toPublicProfile(rows[0]), business: business ? toPublicBusiness(business) : null });
 }

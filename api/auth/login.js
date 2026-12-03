@@ -4,6 +4,7 @@ import { getSql } from '../_lib/db.js';
 import { createRateLimiter, getClientIp } from '../_lib/rateLimit.js';
 import { createSessionToken, setSessionCookie } from '../_lib/session.js';
 import { toPublicUser } from '../_lib/users.js';
+import { toPublicBusiness, loadBusiness } from '../_lib/business.js';
 
 // Tighter than signup's limiter — this is the brute-force-guessing surface.
 const RATE_LIMIT = 8; // requests
@@ -43,7 +44,8 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'ACCOUNT_SUSPENDED' });
     }
 
-    const user = toPublicUser(row);
+    const business = await loadBusiness(sql, row.id);
+    const user = { ...toPublicUser(row), business: business ? toPublicBusiness(business) : null };
     setSessionCookie(res, createSessionToken(user.id));
     await sql`INSERT INTO login_events (id, user_id) VALUES (${`login_${randomUUID()}`}, ${user.id})`;
     return res.status(200).json(user);

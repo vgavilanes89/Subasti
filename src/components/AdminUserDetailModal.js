@@ -29,6 +29,7 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
     const [form, setForm] = useState(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState('');
+    const [businessBusy, setBusinessBusy] = useState(false);
 
     const L = loc === 'en' ? {
         profile: 'Profile', edit: 'Edit', cancel: 'Cancel', save: 'Save Changes', saving: 'Saving…',
@@ -45,6 +46,9 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
         price: 'Price', winning: 'Winning', outbid: 'Outbid', ended: 'Ended',
         noData: 'None yet.', loading: 'Loading…', close: 'Close',
         joined: 'Joined',
+        business: 'Business account', registeredAs: 'Registered as', removeBusiness: 'Remove business label', restoreBusiness: 'Restore business label',
+        confirmRemoveBusiness: 'Take the business label away from this account? Its listings are not affected, and the company number stays reserved.',
+        businessRemoved: 'Removed', businessActive: 'Active', businessFailed: 'Could not change the business.',
     } : {
         profile: 'Perfil', edit: 'Editar', cancel: 'Cancelar', save: 'Guardar Cambios', saving: 'Guardando…',
         removePhoto: 'Quitar foto', confirmRemovePhoto: '¿Quitar la foto de perfil de este usuario?', removePhotoFailed: 'No se pudo quitar la foto.',
@@ -60,6 +64,28 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
         price: 'Precio', winning: 'Ganando', outbid: 'Superado', ended: 'Terminada',
         noData: 'Aún no hay nada.', loading: 'Cargando…', close: 'Cerrar',
         joined: 'Se unió',
+        business: 'Cuenta de empresa', registeredAs: 'Inscrita como', removeBusiness: 'Quitar etiqueta de empresa', restoreBusiness: 'Restaurar etiqueta de empresa',
+        confirmRemoveBusiness: '¿Quitar la etiqueta de empresa de esta cuenta? Sus artículos no se ven afectados y la cédula jurídica queda reservada.',
+        businessRemoved: 'Quitada', businessActive: 'Activa', businessFailed: 'No se pudo cambiar la empresa.',
+    };
+
+    const handleBusiness = async (restore) => {
+        if (!restore && !window.confirm(L.confirmRemoveBusiness)) return;
+        setBusinessBusy(true);
+        try {
+            const res = await fetch('/api/admin/remove-business', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, restore }),
+            });
+            if (!res.ok) throw new Error('BUSINESS_FAILED');
+            const body = await res.json();
+            setData((prev) => (prev ? { ...prev, business: body.business } : prev));
+        } catch {
+            setError(L.businessFailed);
+        } finally {
+            setBusinessBusy(false);
+        }
     };
 
     const handleRemoveAvatar = async () => {
@@ -171,6 +197,17 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
 
                 {data && !loading && (
                     <div className="space-y-6">
+                        {data.business && (
+                            <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                                <div className="flex flex-wrap justify-between items-center gap-2">
+                                    <h3 className="font-bold text-gray-800">{L.business}: {data.business.name} ({data.business.status === 'active' ? L.businessActive : L.businessRemoved})</h3>
+                                    <button type="button" disabled={businessBusy} onClick={() => handleBusiness(data.business.status !== 'active')} className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60">
+                                        {data.business.status === 'active' ? L.removeBusiness : L.restoreBusiness}
+                                    </button>
+                                </div>
+                                <p className="text-sm text-gray-600 mt-1">{L.registeredAs}: {data.business.legalName} · {data.business.cedulaJuridica}</p>
+                            </div>
+                        )}
                         <div className="bg-gray-50 p-4 rounded-lg border">
                             <div className="flex justify-between items-center mb-3">
                                 <h3 className="text-lg font-bold">{L.profile}</h3>
