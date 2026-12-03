@@ -1024,7 +1024,6 @@ code {
   color: var(--brand-navy);
   font-size: 0.8125rem;
   font-weight: 600;
-  text-decoration: underline;
   cursor: pointer;
 }
 
