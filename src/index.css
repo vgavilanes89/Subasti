@@ -991,6 +991,68 @@ code {
   padding: 0.875rem 2.5rem 0.875rem 1rem;
 }
 
+/* The slim version: one line until "How it works" is opened. */
+.escrow-panel--slim {
+  padding: 0.5rem 2.5rem 0.5rem 1rem;
+}
+
+.escrow-panel--slim .escrow-panel-close {
+  top: 0.375rem;
+}
+
+.escrow-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.escrow-bar-title {
+  font-size: 0.9375rem;
+  color: var(--brand-navy);
+}
+
+.escrow-panel-badge.escrow-bar-badge {
+  margin: 0;
+}
+
+.escrow-toggle {
+  margin-left: auto;
+  padding: 0.25rem 0;
+  border: none;
+  background: none;
+  color: var(--brand-navy);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* On a phone the toggle sits beside the title and the badge drops to its own line. */
+@media (max-width: 640px) {
+  .escrow-bar-title {
+    flex: 1 1 auto;
+  }
+
+  .escrow-toggle {
+    order: 2;
+  }
+
+  .escrow-panel-badge.escrow-bar-badge {
+    order: 3;
+  }
+}
+
+.escrow-slim-subtitle {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.escrow-panel--slim .escrow-steps {
+  margin-bottom: 0.5rem;
+}
+
 .escrow-panel-header h3 {
   margin: 0 0 0.25rem;
   font-size: 1.125rem;

@@ -28,17 +28,23 @@ const rememberDismissed = () => {
 
 const EscrowPanel = ({ loc, compact = false }) => {
     const [dismissed, setDismissed] = useState(wasDismissed);
+    // The five steps stay folded away until someone asks for them.
+    const [open, setOpen] = useState(false);
     const steps = escrowPolicySteps(loc);
     const L = loc === 'en' ? {
         title: 'Subasti Secure Escrow',
         subtitle: 'Secure protection for buyers and sellers in Costa Rica',
         badge: 'Funds held by Subasti until you are satisfied',
         close: 'Close',
+        how: 'How it works',
+        hide: 'Hide',
     } : {
         title: 'Depósito en Garantía Subasti',
         subtitle: 'Protección segura para compradores y vendedores en Costa Rica',
         badge: 'Los fondos los retiene Subasti hasta que usted esté conforme',
         close: 'Cerrar',
+        how: 'Cómo funciona',
+        hide: 'Ocultar',
     };
 
     if (dismissed) return null;
@@ -69,24 +75,38 @@ const EscrowPanel = ({ loc, compact = false }) => {
     }
 
     return (
-        <div className="escrow-panel">
+        <div className="escrow-panel escrow-panel--slim">
             {closeBtn}
-            <div className="escrow-panel-header">
-                <h3>{L.title}</h3>
-                <p>{L.subtitle}</p>
-                <span className="escrow-panel-badge">{L.badge}</span>
+            <div className="escrow-bar">
+                <strong className="escrow-bar-title">{L.title}</strong>
+                <span className="escrow-panel-badge escrow-bar-badge">{L.badge}</span>
+                <button
+                    type="button"
+                    className="escrow-toggle tap-target"
+                    aria-expanded={open}
+                    aria-controls="escrow-steps"
+                    onClick={() => setOpen(value => !value)}
+                >
+                    {open ? L.hide : L.how}
+                    <span aria-hidden="true">{open ? ' ▴' : ' ▾'}</span>
+                </button>
             </div>
-            <ol className="escrow-steps">
-                {steps.map((step, i) => (
-                    <li key={step.title}>
-                        <span className="escrow-step-num">{i + 1}</span>
-                        <div>
-                            <strong>{step.title}</strong>
-                            <p>{step.text}</p>
-                        </div>
-                    </li>
-                ))}
-            </ol>
+            {open && (
+                <>
+                    <p className="escrow-slim-subtitle">{L.subtitle}</p>
+                    <ol id="escrow-steps" className="escrow-steps">
+                        {steps.map((step, i) => (
+                            <li key={step.title}>
+                                <span className="escrow-step-num">{i + 1}</span>
+                                <div>
+                                    <strong>{step.title}</strong>
+                                    <p>{step.text}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                </>
+            )}
         </div>
     );
 };
