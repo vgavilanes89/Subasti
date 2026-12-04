@@ -13,8 +13,8 @@ const LoginPage = ({loc}) => {
     const sessionExpired = searchParams.get('expired') === '1';
 
     const L = loc === 'en'
-        ? {title:'Log In', email:'Email', pass:'Password', submit:'Log In', switch:"Don't have an account?", link:'Sign up', forgot:'Forgot your password?', expired:'You were logged out after 3 hours of inactivity. Please log in again.', error: 'Invalid credentials', suspended: 'This account has been suspended. Contact support for details.'}
-        : {title:'Iniciar Sesión', email:'Correo', pass:'Contraseña', submit:'Iniciar Sesión', switch:'¿No tienes una cuenta?', link:'Regístrate', forgot:'¿Olvidaste tu contraseña?', expired:'Cerramos tu sesión tras 3 horas de inactividad. Inicia sesión de nuevo.', error: 'Credenciales inválidas', suspended: 'Esta cuenta ha sido suspendida. Contacta a soporte para más detalles.'};
+        ? {title:'Log In', email:'Email', pass:'Password', submit:'Log In', switch:"Don't have an account?", link:'Sign up', forgot:'Forgot your password?', expired:'You were logged out after 3 hours of inactivity. Please log in again.', error: 'Invalid credentials', suspended: 'This account has been suspended. Contact support for details.', signupPending: 'Your sign-up request is still waiting for an admin to verify your identity document. We will email you when your account is ready.', signupRejected: 'We could not verify your identity from your sign-up request, so no account was created. Check your email for details, or send a new request.'}
+        : {title:'Iniciar Sesión', email:'Correo', pass:'Contraseña', submit:'Iniciar Sesión', switch:'¿No tienes una cuenta?', link:'Regístrate', forgot:'¿Olvidaste tu contraseña?', expired:'Cerramos tu sesión tras 3 horas de inactividad. Inicia sesión de nuevo.', error: 'Credenciales inválidas', suspended: 'Esta cuenta ha sido suspendida. Contacta a soporte para más detalles.', signupPending: 'Tu solicitud de registro aún espera que un administrador verifique tu documento de identidad. Te avisaremos por correo cuando tu cuenta esté lista.', signupRejected: 'No pudimos verificar tu identidad con tu solicitud de registro, así que no se creó una cuenta. Revisa tu correo para más detalles, o envía una nueva solicitud.'};
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -23,7 +23,7 @@ const LoginPage = ({loc}) => {
             await login(email, password);
             navigate('/');
         } catch (err) {
-            setError(err.message === 'ACCOUNT_SUSPENDED' ? L.suspended : L.error);
+            setError(err.message === 'ACCOUNT_SUSPENDED' ? L.suspended : err.message === 'SIGNUP_PENDING' ? L.signupPending : err.message === 'SIGNUP_REJECTED' ? L.signupRejected : L.error);
         }
     };
 

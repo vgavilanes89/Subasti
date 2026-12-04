@@ -36,6 +36,15 @@ export default async function handler(req, res) {
     const row = rows[0];
     const passwordMatches = row ? await bcrypt.compare(password, row.password_hash) : false;
 
+    if (!row) {
+      // Waiting for (or turned down by) the check that replaces a cédula? Say so.
+      const request = await sql`SELECT status, password_hash, decision_note FROM signup_requests WHERE lower(email) = ${email} ORDER BY created_at DESC LIMIT 1`
+        .then((r) => r[0]).catch(() => null);
+      if (request && request.status !== 'approved' && await bcrypt.compare(password, request.password_hash)) {
+        return res.status(403).json({ error: request.status === 'pending' ? 'SIGNUP_PENDING' : 'SIGNUP_REJECTED' });
+      }
+    }
+
     if (!row || !passwordMatches) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }

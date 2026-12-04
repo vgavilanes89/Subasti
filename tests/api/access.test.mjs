@@ -17,6 +17,7 @@ const endpoints = (dir = '') => readdirSync(new URL(dir, API), { withFileTypes: 
 const PUBLIC = {
   'auth/login': ['POST'], // signing in
   'auth/signup': ['POST'],
+  'signup-request': ['GET', 'POST'], // sign-up without a cédula (bot check, limits, nothing is created until an admin approves)
   'auth/logout': ['POST'],
   'auth/forgot-password': ['POST'],
   'auth/reset-password': ['POST'], // needs the emailed token

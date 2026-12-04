@@ -12,6 +12,7 @@ import { createRateLimiter, getClientIp } from './_lib/rateLimit.js';
 import { createCedulaToken } from './_lib/cedulaToken.js';
 import { getSql } from './_lib/db.js';
 import { countHit, fingerprint } from './_lib/dbRateLimit.js';
+import { botCheckOn, passedBotCheck } from './_lib/botCheck.js';
 
 const RATE_LIMIT = 5; // requests
 const RATE_WINDOW_MS = 60 * 1000;
@@ -23,18 +24,6 @@ const PER_VISITOR_DAY = 15;
 const EVERYONE_DAY = 200; // caps what a day of abuse can cost
 const HOUR = 60 * 60;
 const DAY = 24 * HOUR;
-
-const botCheckOn = () => Boolean(process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY);
-
-async function passedBotCheck(token, ip) {
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ secret: process.env.TURNSTILE_SECRET_KEY, response: token, remoteip: ip }).toString(),
-  });
-  if (!res.ok) throw new Error(`Turnstile answered ${res.status}`);
-  return Boolean((await res.json()).success);
-}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -82,7 +71,7 @@ export default async function handler(req, res) {
 
   // Already has an account: say so, without paying for (or revealing) a name.
   try {
-    const taken = await sql`SELECT 1 FROM users WHERE regexp_replace(cedula, '[^0-9]', '', 'g') = ${documentNumber} LIMIT 1`;
+    const taken = await sql`SELECT 1 FROM users WHERE cedula NOT LIKE 'EXT-%' AND regexp_replace(cedula, '[^0-9]', '', 'g') = ${documentNumber} LIMIT 1`;
     if (taken[0]) {
       return res.status(409).json({ error: 'already_registered' });
     }

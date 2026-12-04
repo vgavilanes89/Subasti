@@ -1,5 +1,6 @@
 import { checkPassword } from '../../src/lib/passwordPolicy.js';
 import { isUnconfirmed } from './emailConfirm.js';
+import { FOREIGN_KEY_PATTERN } from '../../src/data/foreignSignup.js';
 export function toPublicUser(row) {
   return {
     id: String(row.id),
@@ -67,7 +68,8 @@ export function parseSignupInput(body) {
 // Shared by signup (plus a password check) and admin profile edits (no
 // password — that's a separate, more sensitive action with its own flow).
 export function validateProfileFields(fields) {
-  if (!/^\d{9,12}$/.test(fields.cedula)) return 'Invalid cédula format';
+  // A cédula, or the key kept for someone who signed up with a foreign document.
+  if (!/^\d{9,12}$/.test(fields.cedula) && !FOREIGN_KEY_PATTERN.test(fields.cedula)) return 'Invalid cédula format';
   if (!fields.realName || fields.realName.length > 200) return 'Invalid full name';
   if (!PROFILE_NAME_REGEX.test(fields.profileName)) return 'Invalid profile name';
   if (!EMAIL_REGEX.test(fields.email) || fields.email.length > 200) return 'Invalid email';

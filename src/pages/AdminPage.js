@@ -12,6 +12,7 @@ import AdminUserDetailModal from '../components/AdminUserDetailModal';
 import AdminItemEditModal from '../components/AdminItemEditModal';
 import AdminCreateUserModal from '../components/AdminCreateUserModal';
 import AdminSinpePayments from '../components/AdminSinpePayments';
+import AdminSignupRequests from '../components/AdminSignupRequests';
 import AdminOverdueReviews from '../components/AdminOverdueReviews';
 import { overdueReviews, overdueDeliveries, DEFAULT_GRACE_DAYS } from '../lib/reviewWindow';
 import AdminReports from '../components/AdminReports';
@@ -100,7 +101,7 @@ const AdminPage = ({ loc }) => {
 
     const [tab, setTab] = useState(() => {
         const wanted = new URLSearchParams(window.location.search).get('tab');
-        return ['overview', 'users', 'items', 'orders', 'analytics', 'payouts', 'sinpe', 'review', 'reports'].includes(wanted) ? wanted : 'overview';
+        return ['overview', 'users', 'items', 'orders', 'analytics', 'payouts', 'sinpe', 'signups', 'review', 'reports'].includes(wanted) ? wanted : 'overview';
     });
     const [allUsers, setAllUsers] = useState([]);
     const [loadingUsers, setLoadingUsers] = useState(true);
@@ -177,6 +178,7 @@ const AdminPage = ({ loc }) => {
         tabAnalytics: 'Analytics',
         tabPayouts: 'Payouts',
         tabSinpe: 'SINPE Payments',
+        tabSignups: 'Sign-up Requests',
         tabReview: 'Overdue Orders',
         tabReports: 'Reports',
         confirmReleaseUnconfirmed: 'The buyer has NOT confirmed they received this item. Release the funds only if you have checked that it arrived (tracking, or the buyer told you). This cannot be undone.',
@@ -305,6 +307,7 @@ const AdminPage = ({ loc }) => {
         tabAnalytics: 'Analítica',
         tabPayouts: 'Pagos a Vendedores',
         tabSinpe: 'Pagos SINPE',
+        tabSignups: 'Solicitudes de Registro',
         tabReview: 'Pedidos Vencidos',
         tabReports: 'Reportes',
         confirmReleaseUnconfirmed: 'El comprador NO ha confirmado que recibió este artículo. Libera los fondos solo si verificaste que llegó (rastreo, o el comprador te lo dijo). Esto no se puede deshacer.',
@@ -687,6 +690,7 @@ const AdminPage = ({ loc }) => {
         ['analytics', L.tabAnalytics],
         ['payouts', L.tabPayouts],
         ['sinpe', L.tabSinpe],
+        ['signups', L.tabSignups],
         ['review', L.tabReview],
         ['reports', L.tabReports],
     ];
@@ -1201,6 +1205,7 @@ const AdminPage = ({ loc }) => {
                 )}
 
                 {tab === 'sinpe' && <AdminSinpePayments loc={loc} />}
+                {tab === 'signups' && <AdminSignupRequests loc={loc} />}
 
                 {tab === 'reports' && (
                     <AdminReports

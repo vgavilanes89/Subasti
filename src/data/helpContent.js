@@ -391,6 +391,18 @@ export const HELP_TOPICS = [
                 kw: T('signup register id verification', 'registro identificacion verificacion'),
             },
             {
+                id: 'acc-foreign',
+                q: T('I am not Costa Rican. Can I sign up?', 'No soy costarricense. ¿Puedo registrarme?'),
+                a: [
+                    T('Yes. On the sign-up page, tick "I am not a Costa Rican national". Fill in the form with the details on your passport or other government-issued ID and send it. You get a reference code, and we open WhatsApp so you can send us a photo of your document with that code.',
+                      'Sí. En la página de registro, marca "No soy costarricense". Completa el formulario con los datos de tu pasaporte u otro documento de identidad oficial y envíalo. Recibes un código de referencia y abrimos WhatsApp para que nos mandes una foto de tu documento con ese código.'),
+                    T('A Subasti admin checks the document by hand. Once it is verified we create your account and email you. Until then you cannot log in, bid, buy or sell.',
+                      'Un administrador de Subasti revisa el documento manualmente. Cuando lo verifique creamos tu cuenta y te avisamos por correo. Mientras tanto no puedes iniciar sesión, pujar, comprar ni vender.'),
+                ],
+                links: [{ to: '/signup', label: T('Sign up', 'Registrarse') }],
+                kw: T('foreign foreigner passport tourist not costa rican signup identity document', 'extranjero pasaporte turista no costarricense registro documento identidad'),
+            },
+            {
                 id: 'acc-email',
                 q: T('Why do I need to confirm my email?', '¿Por qué debo confirmar mi correo?'),
                 a: [

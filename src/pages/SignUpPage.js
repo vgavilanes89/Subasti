@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { COSTA_RICA_LOCATIONS, COUNTRY_CODES } from '../data/Constants';
 import PasswordInput from '../components/PasswordInput';
 import TurnstileWidget from '../components/TurnstileWidget';
+import ForeignSignupForm from '../components/ForeignSignupForm';
 
 const SignupPage = ({loc}) => {
     const { signup } = useAuth();
@@ -14,6 +15,8 @@ const SignupPage = ({loc}) => {
     const [verification, setVerification] = useState(null);
     const [cedulaError, setCedulaError] = useState('');
     const [acceptedTerms, setAcceptedTerms] = useState(false);
+    // Not a Costa Rican national: no cédula to look up, so an admin checks a document instead.
+    const [notNational, setNotNational] = useState(false);
     // Bot check before a lookup (only when the server has it switched on).
     const [siteKey, setSiteKey] = useState(null);
     const botToken = useRef('');
@@ -47,8 +50,8 @@ const SignupPage = ({loc}) => {
 
 
     const L = loc === 'en' 
-        ? {title:'Create Your Account', cedula: 'ID Number (Cédula)', fetching: 'Fetching...', realName: 'Full Name', profileName: 'Profile Name (public)', email:'Email', pass:'Password', phone:'Phone Number', province:'Province', city: 'City', submit:'Create Account', switch:'Already have an account?', link:'Log in', cedulaNotFound: 'We could not find a name for this ID number, so an account cannot be created with it. If you are not a Costa Rican national, another way to register is coming.', nameFromId: 'Filled in from your ID number', agreeStart: 'I have read and agree to the', agreeTerms: 'Terms and Conditions', agreeAnd: 'and the', agreePrivacy: 'Privacy Policy', botCheckWait: 'Complete the security check below to verify your ID.', botCheckFailed: 'The security check did not pass. Try it again, then click into the ID box and out.', alreadyRegistered: 'An account already exists for this ID number. Log in, or reset your password if you forgot it.', lookupLimit: 'Too many ID lookups from your connection. Please try again later.', verifyFirst: 'Enter your ID number so we can verify your name before creating the account.', verifyAgain: 'Your ID verification expired. Click into the ID number box and out again to verify it.', profileNameInvalid: 'Profile name can only contain letters and numbers.', profileNameSameAsReal: 'Profile name cannot be the same as your full name.', select: 'Select...', profileNameHint: 'Letters and numbers only, no spaces.'}
-        : {title:'Crea Tu Cuenta', cedula: 'Número de Cédula', fetching: 'Consultando...', realName: 'Nombre Completo', profileName: 'Nombre de Perfil (público)', email:'Correo', pass:'Contraseña', phone:'Número de Teléfono', province:'Provincia', city: 'Cantón', submit:'Crear Cuenta', switch:'¿Ya tienes una cuenta?', link:'Inicia sesión', cedulaNotFound: 'No encontramos un nombre para esta cédula, así que no se puede crear una cuenta con ella. Si no eres costarricense, pronto habrá otra forma de registrarte.', nameFromId: 'Se completa con tu cédula', agreeStart: 'He leído y acepto los', agreeTerms: 'Términos y Condiciones', agreeAnd: 'y la', agreePrivacy: 'Política de Privacidad', botCheckWait: 'Completa la verificación de seguridad de abajo para verificar tu cédula.', botCheckFailed: 'La verificación de seguridad no pasó. Inténtalo de nuevo y luego entra y sal de la casilla de cédula.', alreadyRegistered: 'Ya existe una cuenta para esta cédula. Inicia sesión, o restablece tu contraseña si la olvidaste.', lookupLimit: 'Demasiadas consultas de cédula desde tu conexión. Inténtalo más tarde.', verifyFirst: 'Escribe tu cédula para verificar tu nombre antes de crear la cuenta.', verifyAgain: 'La verificación de tu cédula venció. Entra en la casilla de cédula y sal de nuevo para verificarla.', profileNameInvalid: 'El nombre de perfil solo puede contener letras y números.', profileNameSameAsReal: 'El nombre de perfil no puede ser igual a su nombre completo.', select: 'Seleccionar...', profileNameHint: 'Solo letras y números, sin espacios.'};
+        ? {title:'Create Your Account', cedula: 'ID Number (Cédula)', fetching: 'Fetching...', realName: 'Full Name', profileName: 'Profile Name (public)', email:'Email', pass:'Password', phone:'Phone Number', province:'Province', city: 'City', submit:'Create Account', switch:'Already have an account?', link:'Log in', notNational: 'I am not a Costa Rican national (I do not have a cédula)', cedulaNotFound: 'We could not find a name for this ID number, so an account cannot be created with it. If you are not a Costa Rican national, tick the box below the ID number to register another way.', nameFromId: 'Filled in from your ID number', agreeStart: 'I have read and agree to the', agreeTerms: 'Terms and Conditions', agreeAnd: 'and the', agreePrivacy: 'Privacy Policy', botCheckWait: 'Complete the security check below to verify your ID.', botCheckFailed: 'The security check did not pass. Try it again, then click into the ID box and out.', alreadyRegistered: 'An account already exists for this ID number. Log in, or reset your password if you forgot it.', lookupLimit: 'Too many ID lookups from your connection. Please try again later.', verifyFirst: 'Enter your ID number so we can verify your name before creating the account.', verifyAgain: 'Your ID verification expired. Click into the ID number box and out again to verify it.', profileNameInvalid: 'Profile name can only contain letters and numbers.', profileNameSameAsReal: 'Profile name cannot be the same as your full name.', select: 'Select...', profileNameHint: 'Letters and numbers only, no spaces.'}
+        : {title:'Crea Tu Cuenta', cedula: 'Número de Cédula', fetching: 'Consultando...', realName: 'Nombre Completo', profileName: 'Nombre de Perfil (público)', email:'Correo', pass:'Contraseña', phone:'Número de Teléfono', province:'Provincia', city: 'Cantón', submit:'Crear Cuenta', switch:'¿Ya tienes una cuenta?', link:'Inicia sesión', notNational: 'No soy costarricense (no tengo cédula)', cedulaNotFound: 'No encontramos un nombre para esta cédula, así que no se puede crear una cuenta con ella. Si no eres costarricense, marca la casilla de abajo del número de cédula para registrarte de otra forma.', nameFromId: 'Se completa con tu cédula', agreeStart: 'He leído y acepto los', agreeTerms: 'Términos y Condiciones', agreeAnd: 'y la', agreePrivacy: 'Política de Privacidad', botCheckWait: 'Completa la verificación de seguridad de abajo para verificar tu cédula.', botCheckFailed: 'La verificación de seguridad no pasó. Inténtalo de nuevo y luego entra y sal de la casilla de cédula.', alreadyRegistered: 'Ya existe una cuenta para esta cédula. Inicia sesión, o restablece tu contraseña si la olvidaste.', lookupLimit: 'Demasiadas consultas de cédula desde tu conexión. Inténtalo más tarde.', verifyFirst: 'Escribe tu cédula para verificar tu nombre antes de crear la cuenta.', verifyAgain: 'La verificación de tu cédula venció. Entra en la casilla de cédula y sal de nuevo para verificarla.', profileNameInvalid: 'El nombre de perfil solo puede contener letras y números.', profileNameSameAsReal: 'El nombre de perfil no puede ser igual a su nombre completo.', select: 'Seleccionar...', profileNameHint: 'Solo letras y números, sin espacios.'};
     
     const selectedCountry = useMemo(() => COUNTRY_CODES.find(c => c.code === formData.countryCode), [formData.countryCode]);
 
@@ -224,11 +227,19 @@ const SignupPage = ({loc}) => {
     };
     lookupRef.current = handleFetchCedulaData;
 
+    const notNationalToggle = (
+        <label className="flex items-start gap-2 text-sm text-gray-700 mt-3">
+            <input type="checkbox" checked={notNational} onChange={(e) => setNotNational(e.target.checked)} className="mt-0.5 h-5 w-5 flex-shrink-0 text-purple-600 focus:ring-purple-500 border-gray-300 rounded" />
+            <span>{L.notNational}</span>
+        </label>
+    );
+
     return (
         <div className="max-w-md mx-auto mt-8">
             <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
                 <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">{L.title}</h1>
-                <form onSubmit={handleSubmit} className="space-y-4">
+                {notNational && <ForeignSignupForm loc={loc} toggle={notNationalToggle} />}
+                {!notNational && <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label className="text-sm font-bold text-gray-700 block mb-2 flex items-center gap-2">
                             {L.cedula}
@@ -248,6 +259,7 @@ const SignupPage = ({loc}) => {
                         {siteKey && (
                             <TurnstileWidget ref={botWidget} siteKey={siteKey} loc={loc} onToken={handleBotToken} onError={() => setCedulaError(L.botCheckFailed)} />
                         )}
+                        {notNationalToggle}
                     </div>
                     <div>
                         <label className="text-sm font-bold text-gray-700 block mb-2">{L.realName}</label>
@@ -324,7 +336,7 @@ const SignupPage = ({loc}) => {
                     </label>
                     {!isVerified && <p className="text-xs text-gray-500 mt-4">{L.verifyFirst}</p>}
                     <button type="submit" disabled={!isVerified || !acceptedTerms} className="w-full bg-purple-600 text-white py-3 mt-4 rounded-lg font-semibold hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">{L.submit}</button>
-                </form>
+                </form>}
                 <p className="text-center text-sm text-gray-600 mt-6">{L.switch} <Link to="/login" className="font-semibold text-purple-600 hover:underline">{L.link}</Link></p>
             </div>
         </div>
