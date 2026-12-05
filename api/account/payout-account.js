@@ -27,11 +27,12 @@ async function handle(req, res) {
     const a = parsed.value;
 
     const rows = await sql`
-      INSERT INTO seller_payout_accounts (user_id, method, holder_name, bank_name, iban, sinpe_phone, updated_at)
-      VALUES (${userId}, ${a.method}, ${a.holderName}, ${a.bankName}, ${a.iban}, ${a.sinpePhone}, now())
+      INSERT INTO seller_payout_accounts (user_id, method, holder_name, bank_name, iban, sinpe_phone, holder_id_type, holder_id_number, updated_at)
+      VALUES (${userId}, ${a.method}, ${a.holderName}, ${a.bankName}, ${a.iban}, ${a.sinpePhone}, ${a.holderIdType}, ${a.holderIdNumber}, now())
       ON CONFLICT (user_id) DO UPDATE SET
         method = EXCLUDED.method, holder_name = EXCLUDED.holder_name, bank_name = EXCLUDED.bank_name,
-        iban = EXCLUDED.iban, sinpe_phone = EXCLUDED.sinpe_phone, updated_at = now()
+        iban = EXCLUDED.iban, sinpe_phone = EXCLUDED.sinpe_phone,
+        holder_id_type = EXCLUDED.holder_id_type, holder_id_number = EXCLUDED.holder_id_number, updated_at = now()
       RETURNING *
     `;
 

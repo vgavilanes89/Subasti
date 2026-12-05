@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       GROUP BY currency
     `,
     sql`
-      SELECT currency, SUM(amount) AS total FROM payouts WHERE paid_out_at >= ${periodStart} GROUP BY currency
+      SELECT currency, SUM(amount) AS total FROM payouts WHERE status = 'paid' AND paid_out_at >= ${periodStart} GROUP BY currency
     `,
     sql`
       SELECT item_id, item_title, currency, SUM(amount + shipping_cost) AS revenue, COUNT(*)::int AS orders

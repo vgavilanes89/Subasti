@@ -122,6 +122,8 @@ const AdminPage = ({ loc }) => {
     useEffect(() => { loadReportCount(); }, [loadReportCount]);
     const [messagingThreadId, setMessagingThreadId] = useState(null);
     const [payoutTarget, setPayoutTarget] = useState(null);
+    const [onvoSending, setOnvoSending] = useState(false);
+    const [onvoNotice, setOnvoNotice] = useState('');
     const [resolvingClaim, setResolvingClaim] = useState(null);
     const [graceDays, setGraceDays] = useState(DEFAULT_GRACE_DAYS);
     const [userQuery, setUserQuery] = useState('');
@@ -255,6 +257,33 @@ const AdminPage = ({ loc }) => {
         invalidAmount: 'Enter a valid amount.',
         noBalances: 'No outstanding balances.',
         noPayouts: 'No payouts recorded yet.',
+        toSend: 'To send (after commission)',
+        payWithOnvo: 'Pay by bank transfer (ONVO)',
+        payAllOnvo: 'Pay all eligible by bank transfer',
+        onvoConfirm: 'Send {n} bank transfer(s) through ONVO now? The money leaves Subasti\'s account and cannot be reversed once it completes.',
+        onvoOffNote: 'ONVO payouts are not set up on this site yet, so payouts are recorded by hand.',
+        commissionNote: 'Commission',
+        statusLabel: 'Status',
+        payoutStatus: { pending: 'In progress', paid: 'Paid', failed: 'Failed' },
+        viaOnvo: 'ONVO transfer',
+        onvoBlocked: {
+            NO_ACCOUNT: 'No payout account',
+            NOT_BANK: 'Wants SINPE Móvil — pay by hand',
+            MISSING_ID: 'Account has no holder identification',
+        },
+        onvoResult: {
+            sent: 'sent',
+            skipped: 'not sent',
+            failed: 'refused by ONVO',
+            unsure: 'unconfirmed — check ONVO before paying again',
+            NOTHING_OWED: 'nothing owed',
+            ALREADY_PENDING: 'a transfer is already in progress',
+            BELOW_MINIMUM: 'below ONVO\'s minimum (₡500 / $1)',
+            NO_ACCOUNT: 'no payout account',
+            NOT_BANK: 'wants SINPE Móvil',
+            MISSING_ID: 'no holder identification',
+        },
+        onvoFailed: 'Could not send the transfers. Please try again.',
         paidBy: 'Recorded by',
         loading: 'Loading…',
         phone: 'Phone',
@@ -384,6 +413,33 @@ const AdminPage = ({ loc }) => {
         invalidAmount: 'Ingresa un monto válido.',
         noBalances: 'No hay saldos pendientes.',
         noPayouts: 'Aún no se han registrado pagos.',
+        toSend: 'A enviar (tras la comisión)',
+        payWithOnvo: 'Pagar por transferencia (ONVO)',
+        payAllOnvo: 'Pagar a todos los elegibles por transferencia',
+        onvoConfirm: '¿Enviar ya {n} transferencia(s) bancaria(s) por ONVO? El dinero sale de la cuenta de Subasti y no se puede revertir una vez completada.',
+        onvoOffNote: 'Los pagos por ONVO aún no están configurados en este sitio, así que los pagos se registran a mano.',
+        commissionNote: 'Comisión',
+        statusLabel: 'Estado',
+        payoutStatus: { pending: 'En proceso', paid: 'Pagado', failed: 'Falló' },
+        viaOnvo: 'Transferencia por ONVO',
+        onvoBlocked: {
+            NO_ACCOUNT: 'Sin cuenta para recibir pagos',
+            NOT_BANK: 'Prefiere SINPE Móvil — pagar a mano',
+            MISSING_ID: 'La cuenta no tiene identificación del titular',
+        },
+        onvoResult: {
+            sent: 'enviado',
+            skipped: 'no enviado',
+            failed: 'rechazado por ONVO',
+            unsure: 'sin confirmar — revisa ONVO antes de volver a pagar',
+            NOTHING_OWED: 'no hay saldo pendiente',
+            ALREADY_PENDING: 'ya hay una transferencia en proceso',
+            BELOW_MINIMUM: 'menos del mínimo de ONVO (₡500 / $1)',
+            NO_ACCOUNT: 'sin cuenta para recibir pagos',
+            NOT_BANK: 'prefiere SINPE Móvil',
+            MISSING_ID: 'sin identificación del titular',
+        },
+        onvoFailed: 'No se pudieron enviar las transferencias. Intenta de nuevo.',
         paidBy: 'Registrado por',
         loading: 'Cargando…',
         phone: 'Teléfono',
@@ -634,6 +690,29 @@ const AdminPage = ({ loc }) => {
         });
         if (!res.ok) throw new Error('PAYOUT_FAILED');
         await loadPayouts();
+    };
+
+    const handleSendOnvo = async (balances) => {
+        if (!window.confirm(L.onvoConfirm.replace('{n}', String(balances.length)))) return;
+        setOnvoSending(true);
+        setOnvoNotice('');
+        setActionError('');
+        try {
+            const res = await fetch('/api/admin/payouts-onvo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sellers: balances.map(b => ({ sellerId: b.sellerId, currency: b.currency })) }),
+            });
+            if (!res.ok) throw new Error('ONVO_PAYOUT_FAILED');
+            const { results } = await res.json();
+            const nameOf = (id) => (payoutsData.balances.find(b => b.sellerId === id) || {}).sellerName || id;
+            setOnvoNotice(results.map(r => `${nameOf(r.sellerId)}: ${L.onvoResult[r.status === 'skipped' ? r.reason : r.status] || r.status}`).join(' · '));
+        } catch {
+            setActionError(L.onvoFailed);
+        } finally {
+            setOnvoSending(false);
+            await loadPayouts();
+        }
     };
 
     const handleSaveCommission = async () => {
@@ -1236,21 +1315,33 @@ const AdminPage = ({ loc }) => {
                     <div className="space-y-6">
                         <div className="bg-white p-6 rounded-lg shadow-md border">
                             <h2 className="text-2xl font-bold mb-4">{L.outstandingBalances}</h2>
+                            {!payoutsData.onvoEnabled && <p className="text-sm text-gray-500 mb-3">{L.onvoOffNote}</p>}
+                            {onvoNotice && <p className="text-sm text-gray-700 bg-gray-50 border rounded-lg p-3 mb-3">{onvoNotice}</p>}
+                            {payoutsData.onvoEnabled && payoutsData.balances.filter(b => !b.onvoBlocked).length > 1 && (
+                                <button
+                                    disabled={onvoSending}
+                                    onClick={() => handleSendOnvo(payoutsData.balances.filter(b => !b.onvoBlocked))}
+                                    className="mb-3 bg-green-600 text-white py-2 px-4 rounded-lg text-sm font-semibold hover:bg-green-700 disabled:opacity-60"
+                                >
+                                    {onvoSending ? L.saving : `${L.payAllOnvo} (${payoutsData.balances.filter(b => !b.onvoBlocked).length})`}
+                                </button>
+                            )}
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm text-left text-gray-500">
                                     <thead className="text-xs text-gray-700 uppercase bg-gray-50">
                                         <tr>
                                             <th className="px-4 py-3">{L.seller}</th>
                                             <th className="px-4 py-3">{L.outstanding}</th>
+                                            <th className="px-4 py-3">{L.toSend}</th>
                                             <th className="px-4 py-3">{L.actions}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {loadingPayouts && (
-                                            <tr><td className="px-4 py-4" colSpan={3}>{L.loading}</td></tr>
+                                            <tr><td className="px-4 py-4" colSpan={4}>{L.loading}</td></tr>
                                         )}
                                         {!loadingPayouts && payoutsData.balances.length === 0 && (
-                                            <tr><td className="px-4 py-4" colSpan={3}>{L.noBalances}</td></tr>
+                                            <tr><td className="px-4 py-4" colSpan={4}>{L.noBalances}</td></tr>
                                         )}
                                         {payoutsData.balances.map((b, i) => (
                                             <tr key={i} className="bg-white border-b">
@@ -1260,7 +1351,15 @@ const AdminPage = ({ loc }) => {
                                                 </td>
                                                 <td className="px-4 py-3">{money(b.outstanding, b.currency, loc)}</td>
                                                 <td className="px-4 py-3">
+                                                    {money(b.toSend, b.currency, loc)}
+                                                    {b.commission > 0 && <span className="block text-xs text-gray-400">{L.commissionNote}: {money(b.commission, b.currency, loc)}</span>}
+                                                </td>
+                                                <td className="px-4 py-3 space-x-4 whitespace-nowrap">
+                                                    {payoutsData.onvoEnabled && !b.onvoBlocked && (
+                                                        <button disabled={onvoSending} onClick={() => handleSendOnvo([b])} className="font-medium text-green-700 hover:underline disabled:opacity-60">{L.payWithOnvo}</button>
+                                                    )}
                                                     <button onClick={() => setPayoutTarget(b)} className="font-medium text-purple-600 hover:underline">{L.payOut}</button>
+                                                    {payoutsData.onvoEnabled && b.onvoBlocked && <span className="block text-xs text-amber-700">{L.onvoBlocked[b.onvoBlocked]}</span>}
                                                 </td>
                                             </tr>
                                         ))}
@@ -1277,19 +1376,27 @@ const AdminPage = ({ loc }) => {
                                         <tr>
                                             <th className="px-4 py-3">{L.seller}</th>
                                             <th className="px-4 py-3">{L.amount}</th>
+                                            <th className="px-4 py-3">{L.statusLabel}</th>
                                             <th className="px-4 py-3">{L.note}</th>
                                             <th className="px-4 py-3">{L.purchased}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {!loadingPayouts && payoutsData.history.length === 0 && (
-                                            <tr><td className="px-4 py-4" colSpan={4}>{L.noPayouts}</td></tr>
+                                            <tr><td className="px-4 py-4" colSpan={5}>{L.noPayouts}</td></tr>
                                         )}
                                         {payoutsData.history.map(p => (
                                             <tr key={p.id} className="bg-white border-b">
                                                 <td className="px-4 py-3">{p.sellerName}</td>
-                                                <td className="px-4 py-3">{money(p.amount, p.currency, loc)}</td>
-                                                <td className="px-4 py-3">{p.note || '—'}</td>
+                                                <td className="px-4 py-3">
+                                                    {money(p.amount, p.currency, loc)}
+                                                    {p.commission > 0 && <span className="block text-xs text-gray-400">{L.commissionNote}: {money(p.commission, p.currency, loc)}</span>}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <span className={p.status === 'paid' ? 'text-green-700' : p.status === 'failed' ? 'text-red-600' : 'text-amber-700'}>{L.payoutStatus[p.status] || p.status}</span>
+                                                    {p.status === 'failed' && p.failureReason && <span className="block text-xs text-gray-500">{p.failureReason}</span>}
+                                                </td>
+                                                <td className="px-4 py-3">{p.viaOnvo ? L.viaOnvo : (p.note || '—')}</td>
                                                 <td className="px-4 py-3">{new Date(p.paidOutAt).toLocaleDateString()}</td>
                                             </tr>
                                         ))}

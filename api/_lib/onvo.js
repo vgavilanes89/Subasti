@@ -48,6 +48,16 @@ export function refundOnvo({ paymentIntentId, amount }) {
   });
 }
 
+// Customer Payouts: bank transfers (IBAN) out of Subasti's account, up to 100 per
+// batch, one currency per batch. Amounts here are cents as numeric strings.
+export function createPayoutBatch(transactions) {
+  return onvoRequest('POST', '/customer-payouts/batch', { transactions });
+}
+
+export function getPayoutBatch(batchId) {
+  return onvoRequest('GET', `/customer-payouts/batch/${encodeURIComponent(batchId)}`);
+}
+
 // Stripe ids start with pi_; ONVO's do not. Tells which processor took a payment.
 export function isOnvoPayment(paymentIntentId) {
   return typeof paymentIntentId === 'string' && paymentIntentId !== '' && !paymentIntentId.startsWith('pi_');
