@@ -4,6 +4,7 @@ import { getStripe, toStripeAmount } from '../_lib/stripe.js';
 import { getItemById } from '../_lib/items.js';
 import { sanitizeShippingAddress } from '../_lib/orders.js';
 import { savedCardIntentOptions } from '../_lib/wallet.js';
+import { cardProvider, createOnvoIntent } from '../_lib/onvo.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { isBelowCardMinimum } from '../../src/data/cardMinimum.js';
@@ -103,24 +104,40 @@ export default async function handler(req, res) {
     return res.status(409).json({ error: 'BELOW_CARD_MINIMUM' });
   }
 
-  const saved = await savedCardIntentOptions(sql, userId, body);
-  if (saved.error) return res.status(saved.status).json({ error: saved.error });
+  const provider = cardProvider();
+  let paymentIntentId;
+  let clientSecret = null;
+  if (provider === 'onvo') {
+    // ONVO's own form collects the card, so there is no client secret.
+    const intent = await createOnvoIntent({
+      amount: total,
+      currency,
+      description: 'Subasti',
+      metadata: { buyerId: String(userId) },
+    });
+    paymentIntentId = intent.id;
+  } else {
+    const saved = await savedCardIntentOptions(sql, userId, body);
+    if (saved.error) return res.status(saved.status).json({ error: saved.error });
 
-  const stripe = getStripe();
-  const intent = await stripe.paymentIntents.create({
-    amount: toStripeAmount(total, currency),
-    currency: currency.toLowerCase(),
-    // Card only: a bank debit would take days, which orders don't handle.
-    payment_method_types: ['card'],
-    metadata: { buyerId: userId },
-    ...saved.params,
-  });
+    const stripe = getStripe();
+    const intent = await stripe.paymentIntents.create({
+      amount: toStripeAmount(total, currency),
+      currency: currency.toLowerCase(),
+      // Card only: a bank debit would take days, which orders don't handle.
+      payment_method_types: ['card'],
+      metadata: { buyerId: userId },
+      ...saved.params,
+    });
+    paymentIntentId = intent.id;
+    clientSecret = intent.client_secret;
+  }
 
   await sql`
     INSERT INTO pending_checkouts (payment_intent_id, buyer_id, fulfillment, cart, shipping_address)
-    VALUES (${intent.id}, ${userId}, ${fulfillment}, ${JSON.stringify(snapshot)}, ${shippingAddress ? JSON.stringify(shippingAddress) : null})
+    VALUES (${paymentIntentId}, ${userId}, ${fulfillment}, ${JSON.stringify(snapshot)}, ${shippingAddress ? JSON.stringify(shippingAddress) : null})
     ON CONFLICT (payment_intent_id) DO UPDATE SET cart = EXCLUDED.cart, fulfillment = EXCLUDED.fulfillment, shipping_address = EXCLUDED.shipping_address
   `;
 
-  return res.status(200).json({ clientSecret: intent.client_secret, paymentIntentId: intent.id });
+  return res.status(200).json({ provider, clientSecret, paymentIntentId });
 }

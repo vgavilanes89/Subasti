@@ -13,6 +13,8 @@ import * as walletApi from '../api/wallet';
 import { useWallet } from '../lib/useWallet';
 import { cardBrandName, formatSinpePhone } from '../lib/walletFormat';
 import { getStripePromise } from '../lib/stripe';
+import { useCardConfig } from '../lib/cardProvider';
+import OnvoCardForm from '../components/OnvoCardForm';
 import { commonPaymentMethods, acceptedMethods, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
@@ -36,6 +38,7 @@ const CheckoutPage = ({ loc }) => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
+    const cardConfig = useCardConfig();
     const cartWithDetails = useMemo(() => cart.map(cartItem => ({ ...cartItem, ...items.find(item => item.id === cartItem.id) })), [cart, items]);
 
     const L = loc === 'en' ? {
@@ -87,6 +90,7 @@ const CheckoutPage = ({ loc }) => {
         acceptsLabel: 'Accepts',
         mixedCurrency: 'Your cart mixes CRC and USD items. Card payment supports one currency per order — remove items so only one currency remains, or pay with SINPE Móvil.',
         cardUnavailable: 'Card payment is unavailable right now.',
+        onvoCardNote: 'Press "Place Order" and you will enter your card details securely on the next step.',
         confirming: 'Confirming your payment…',
     } : {
         title: 'Finalizar Compra',
@@ -137,6 +141,7 @@ const CheckoutPage = ({ loc }) => {
         acceptsLabel: 'Acepta',
         mixedCurrency: 'Su carrito mezcla artículos en CRC y USD. El pago con tarjeta admite una sola moneda por orden — elimine artículos hasta dejar una sola moneda, o pague con SINPE Móvil.',
         cardUnavailable: 'El pago con tarjeta no está disponible en este momento.',
+        onvoCardNote: 'Presiona "Realizar Pedido" y ingresarás los datos de tu tarjeta de forma segura en el siguiente paso.',
         confirming: 'Confirmando su pago…',
     };
 
@@ -401,8 +406,8 @@ const CheckoutPage = ({ loc }) => {
     };
 
     return (
-        <Elements stripe={getStripePromise()} options={stripeOptions}>
-            <CheckoutFormBody {...sharedProps} />
+        <Elements stripe={cardConfig && cardConfig.cardProvider === 'stripe' ? getStripePromise() : null} options={stripeOptions}>
+            <CheckoutFormBody {...sharedProps} cardConfig={cardConfig} />
         </Elements>
     );
 };
@@ -415,10 +420,24 @@ const CheckoutFormBody = (props) => {
         subtotalsByCurrency, shippingByCurrency, totalsByCurrency, placing, setPlacing,
         cardCurrency, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, user, clearCart, payOptions, belowCardMinimum,
         wallet, selectedCardId, setSelectedCardId, saveCard, setSaveCard, sinpePhone, setSinpePhone, sinpeDigits, saveSinpe, setSaveSinpe,
+        cardConfig,
     } = props;
 
     const stripe = useStripe();
     const elements = useElements();
+    const useOnvo = Boolean(cardConfig && cardConfig.cardProvider === 'onvo');
+    // Set once the server has started an ONVO payment: shows ONVO's card form.
+    const [onvoPayment, setOnvoPayment] = useState(null);
+
+    const finishPaid = async (paymentIntentId) => {
+        // Webhook is the source of truth for order creation and can land a
+        // beat after this resolves; wait briefly, then proceed regardless —
+        // the order will show up in Buying shortly even if it's not ready yet.
+        await waitForOrders(paymentIntentId);
+        clearCart();
+        alert(L.orderSuccess);
+        navigate('/profile?tab=buying');
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -444,6 +463,24 @@ const CheckoutFormBody = (props) => {
 
             if (!cardCurrency) {
                 alert(L.mixedCurrency);
+                return;
+            }
+            if (useOnvo) {
+                const onvoRes = await fetch('/api/payments/create-intent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        items: cartWithDetails.map(item => ({ id: item.id, qty: item.qty })),
+                        fulfillment: deliveryMethod,
+                        shippingAddress: deliveryMethod === 'ship' ? shippingData : null,
+                    }),
+                });
+                if (!onvoRes.ok) {
+                    const body = await onvoRes.json().catch(() => ({}));
+                    throw new Error(body.error || 'CREATE_INTENT_FAILED');
+                }
+                const { paymentIntentId } = await onvoRes.json();
+                setOnvoPayment(paymentIntentId);
                 return;
             }
             const useSaved = Boolean(selectedCardId);
@@ -491,13 +528,7 @@ const CheckoutFormBody = (props) => {
             }
 
             if (paymentIntent && paymentIntent.status === 'succeeded') {
-                // Webhook is the source of truth for order creation and can land a
-                // beat after this resolves; wait briefly, then proceed regardless —
-                // the order will show up in Buying shortly even if it's not ready yet.
-                await waitForOrders(paymentIntent.id || paymentIntentId);
-                clearCart();
-                alert(L.orderSuccess);
-                navigate('/profile?tab=buying');
+                await finishPaid(paymentIntent.id || paymentIntentId);
             }
         } catch (err) {
             alert(err.message === EMAIL_NOT_CONFIRMED ? emailNeededText(loc)
@@ -641,7 +672,24 @@ const CheckoutFormBody = (props) => {
                             </div>
                         )}
                         {payOptions.length > 0 && paymentMethod === 'card' && (
-                            cardCurrency ? (
+                            cardCurrency && useOnvo ? (
+                                onvoPayment ? (
+                                    <div className="space-y-3">
+                                        <OnvoCardForm
+                                            paymentIntentId={onvoPayment}
+                                            publishableKey={cardConfig.onvoPublishableKey}
+                                            loc={loc}
+                                            onSuccess={() => finishPaid(onvoPayment)}
+                                            onError={() => {}}
+                                        />
+                                        <button type="button" onClick={() => setOnvoPayment(null)} className="text-sm text-gray-500 underline">
+                                            {loc === 'en' ? 'Change my order' : 'Cambiar mi pedido'}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-gray-600 bg-gray-50 p-4 rounded-lg">{L.onvoCardNote}</p>
+                                )
+                            ) : cardCurrency ? (
                                 <div className="space-y-3">
                                     {wallet.payments.cards.length > 0 && (
                                         <div className="space-y-2">
@@ -733,7 +781,7 @@ const CheckoutFormBody = (props) => {
                             <div className="flex justify-between"><span>{L.shipping}</span><span>{Object.keys(shippingByCurrency).length === 0 ? L.free : formatMoneyTotals(shippingByCurrency, loc)}</span></div>
                             <div className="flex justify-between font-bold text-lg border-t pt-4 mt-2"><span>{L.total}</span><span>{formatMoneyTotals(totalsByCurrency, loc)}</span></div>
                         </div>
-                        <button type="submit" disabled={placing || payOptions.length === 0} className="mt-6 w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors disabled:opacity-60">
+                        <button type="submit" disabled={placing || payOptions.length === 0 || (useOnvo && paymentMethod === 'card' && Boolean(onvoPayment))} className="mt-6 w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors disabled:opacity-60">
                             {placing ? L.placing : L.placeOrder}
                         </button>
                         <p className="text-xs text-gray-500 mt-3 text-center">{L.escrowNote}</p>

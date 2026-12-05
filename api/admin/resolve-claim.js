@@ -2,6 +2,7 @@ import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { getOrderById, toPublicOrder } from '../_lib/orders.js';
 import { getStripe, toStripeAmount } from '../_lib/stripe.js';
+import { isOnvoPayment, refundOnvo } from '../_lib/onvo.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { createNotification, getUserContact, formatMoney } from '../_lib/notify.js';
 import { sellerPayoutDue, buyerRefundDue } from '../_lib/adminAlerts.js';
@@ -40,12 +41,16 @@ export default async function handler(req, res) {
     // Real charge to refund (card). SINPE orders never had one — same
     // status-flip trust level SINPE checkout already runs on.
     if (order.stripe_payment_intent_id) {
-      const stripe = getStripe();
       // One payment can cover a whole cart, so refund only this order's share.
-      await stripe.refunds.create(
-        { payment_intent: order.stripe_payment_intent_id, amount: toStripeAmount(Number(order.amount) + Number(order.shipping_cost || 0), order.currency) },
-        { idempotencyKey: `claim-refund-${order.id}` },
-      );
+      const share = Number(order.amount) + Number(order.shipping_cost || 0);
+      if (isOnvoPayment(order.stripe_payment_intent_id)) {
+        await refundOnvo({ paymentIntentId: order.stripe_payment_intent_id, amount: share });
+      } else {
+        await getStripe().refunds.create(
+          { payment_intent: order.stripe_payment_intent_id, amount: toStripeAmount(share, order.currency) },
+          { idempotencyKey: `claim-refund-${order.id}` },
+        );
+      }
     }
     const rows = await sql`
       UPDATE orders SET

@@ -6,6 +6,7 @@ import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { getItemById, isSuspendedUser } from '../_lib/items.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { savedCardIntentOptions } from '../_lib/wallet.js';
+import { cardProvider, createOnvoIntent } from '../_lib/onvo.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { isBelowCardMinimum } from '../../src/data/cardMinimum.js';
 
@@ -47,10 +48,21 @@ export default async function handler(req, res) {
     return res.status(409).json({ error: 'PAYMENT_METHOD_NOT_ACCEPTED' });
   }
 
+  const total = Number(order.amount) + Number(order.shipping_cost);
+
+  if (cardProvider() === 'onvo') {
+    const intent = await createOnvoIntent({
+      amount: total,
+      currency: order.currency,
+      description: `Subasti ${order.id}`,
+      metadata: { orderId: String(order.id), buyerId: String(userId) },
+    });
+    return res.status(200).json({ provider: 'onvo', clientSecret: null, paymentIntentId: intent.id });
+  }
+
   const saved = await savedCardIntentOptions(sql, userId, body);
   if (saved.error) return res.status(saved.status).json({ error: saved.error });
 
-  const total = Number(order.amount) + Number(order.shipping_cost);
   const stripe = getStripe();
   const intent = await stripe.paymentIntents.create({
     amount: toStripeAmount(total, order.currency),
@@ -61,5 +73,5 @@ export default async function handler(req, res) {
     ...saved.params,
   });
 
-  return res.status(200).json({ clientSecret: intent.client_secret, paymentIntentId: intent.id });
+  return res.status(200).json({ provider: 'stripe', clientSecret: intent.client_secret, paymentIntentId: intent.id });
 }

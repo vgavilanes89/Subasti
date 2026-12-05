@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { getStripePromise } from '../lib/stripe';
+import { useCardConfig } from '../lib/cardProvider';
 import * as walletApi from '../api/wallet';
 import { cardBrandName, formatSinpePhone } from '../lib/walletFormat';
 
@@ -43,6 +44,9 @@ const AddCardForm = ({ L, onSaved, onCancel }) => {
 
 const SavedPaymentsSection = ({ loc, wallet }) => {
     const { payments, setPayments, loading, refresh } = wallet;
+    // Saved cards live at Stripe; when ONVO takes the cards they can't be used, so hide them.
+    const cardConfig = useCardConfig();
+    const showCards = !(cardConfig && cardConfig.cardProvider === 'onvo');
     const { cards, sinpe, defaultPayment, cardsAvailable } = payments;
 
     const [setupSecret, setSetupSecret] = useState(null);
@@ -172,6 +176,7 @@ const SavedPaymentsSection = ({ loc, wallet }) => {
                 <p className="text-sm text-gray-500">{L.loading}</p>
             ) : (
                 <>
+                    {showCards && (<>
                     <h5 className="wallet-subheading">{L.cardsHeading}</h5>
                     {!cardsAvailable && <p className="text-sm text-red-600 mb-2">{L.cardsListUnavailable}</p>}
                     {cards.length === 0 && !setupSecret && <p className="text-sm text-gray-500 mb-2">{L.noCards}</p>}
@@ -220,6 +225,7 @@ const SavedPaymentsSection = ({ loc, wallet }) => {
                             {(cardStartError || !stripeReady) && <p className="text-sm text-red-600 mt-2">{cardStartError || L.cardsUnavailable}</p>}
                         </>
                     )}
+                    </>)}
 
                     <h5 className="wallet-subheading">{L.sinpeHeading}</h5>
                     <p className="text-sm text-gray-600 mb-2">{L.sinpeIntro}</p>

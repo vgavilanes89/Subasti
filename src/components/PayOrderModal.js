@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { getStripePromise } from '../lib/stripe';
+import { useCardConfig } from '../lib/cardProvider';
+import OnvoCardForm from './OnvoCardForm';
 import { formatMoney } from './Shared';
 import SinpePaymentPanel from './SinpePaymentPanel';
 import * as walletApi from '../api/wallet';
@@ -136,6 +138,9 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
     const methods = belowCardMinimum ? ['sinpe'] : accepted;
     const [tab, setTab] = useState(methods[0] || 'card');
     const [clientSecret, setClientSecret] = useState(null);
+    const [onvoIntentId, setOnvoIntentId] = useState(null);
+    const cardConfig = useCardConfig();
+    const onvoMode = Boolean(cardConfig && cardConfig.cardProvider === 'onvo');
     const [error, setError] = useState('');
     const fetchedIntent = useRef(false);
     const [savedCards, setSavedCards] = useState([]);
@@ -219,7 +224,10 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                 if (!res.ok) throw await intentError(res);
                 return res.json();
             })
-            .then((body) => setClientSecret(body.clientSecret))
+            .then((body) => {
+                setClientSecret(body.clientSecret);
+                if (body.provider === 'onvo') setOnvoIntentId(body.paymentIntentId);
+            })
             .catch((err) => setError(err.message === EMAIL_NOT_CONFIRMED ? L.emailNeeded : err.message === 'SELLER_UNAVAILABLE' ? L.sellerUnavailable : L.payError));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tab]);
@@ -250,7 +258,7 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
 
                 {error && <p className="text-sm text-red-500 mb-2">{error}</p>}
 
-                {tab === 'card' && savedCards.length > 0 && (
+                {tab === 'card' && !onvoMode && savedCards.length > 0 && (
                     <div className="space-y-2 mb-4">
                         <p className="text-sm font-semibold text-gray-700">{L.savedCards}</p>
                         {savedCards.map(c => (
@@ -267,13 +275,35 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                     </div>
                 )}
 
-                {tab === 'card' && selectedCardId && (
+                {tab === 'card' && !onvoMode && selectedCardId && (
                     <Elements stripe={getStripePromise()}>
                         <SavedCardPayForm order={order} L={L} cardId={selectedCardId} onPaid={onPaid} onClose={onClose} />
                     </Elements>
                 )}
 
-                {tab === 'card' && !selectedCardId && (
+                {tab === 'card' && onvoMode && (
+                    onvoIntentId ? (
+                        <div className="space-y-3">
+                            <OnvoCardForm
+                                paymentIntentId={onvoIntentId}
+                                publishableKey={cardConfig.onvoPublishableKey}
+                                loc={loc}
+                                onSuccess={async () => {
+                                    const updated = await waitForPaidOrder(onvoIntentId);
+                                    onPaid(updated || { ...order, status: 'escrow_held' });
+                                }}
+                                onError={() => {}}
+                            />
+                            <button type="button" onClick={onClose} className="w-full py-2 rounded-lg border font-semibold text-gray-600">
+                                {L.cancel}
+                            </button>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-gray-500">{L.placing}</p>
+                    )
+                )}
+
+                {tab === 'card' && !onvoMode && !selectedCardId && (
                     clientSecret ? (
                         <Elements stripe={getStripePromise()} options={{ clientSecret }}>
                             <CardPaymentForm order={order} loc={loc} L={L} onPaid={onPaid} onClose={onClose} />
