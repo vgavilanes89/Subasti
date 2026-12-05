@@ -10,7 +10,7 @@ import { StaticPage, StaticSection } from '../components/StaticPage';
 const CONTENT = {
     en: {
         title: 'Privacy Policy',
-        subtitle: 'Last updated: November 2026. What Subasti collects, why, who receives it, and your choices.',
+        subtitle: 'Last updated: December 2026. What Subasti collects, why, who receives it, and your choices.',
         contactLink: 'Contact page',
         sections: [
             {
@@ -18,6 +18,7 @@ const CONTENT = {
                 p: ['Information you give us:'],
                 list: [
                     ['Account', 'cédula number, the name registered to it, profile name, email, phone, province and city, password, and optionally a profile photo and return policy.'],
+                    ['Sign-up without a cédula', 'if you are not a Costa Rican national, your name, nationality, document number and a photo of your passport or other ID, which you send to us on WhatsApp. A Subasti admin compares it with your details and, on a video call, with your face before approving your account.'],
                     ['Listings', 'titles, descriptions, details, prices and photos you publish.'],
                     ['Buying and selling', 'orders, bids, offers, claims and their reasons, reviews you write, reports you send about listings or accounts, delivery addresses, tracking information, and the SINPE Móvil number you say you paid from.'],
                     ['Saved details', 'delivery addresses and SINPE Móvil numbers you choose to save. For saved cards we keep only a reference to your record at our payment processor.'],
@@ -52,6 +53,8 @@ const CONTENT = {
                     ['Vercel', 'hosts the website and stores uploaded photos.'],
                     ['Neon', 'hosts our database.'],
                     ['Stripe', 'processes card payments and stores saved cards. You type your card number into Stripe\'s own form; it never reaches our servers.'],
+                    ['ONVO', 'a Costa Rican payment processor that also processes card payments. You type your card number into ONVO\'s own secure form; it never reaches our servers. Whether a payment goes through Stripe or ONVO depends on which one we are using at that time.'],
+                    ['WhatsApp (Meta)', 'carries the ID document photo and messages of people who sign up without a cédula, when they send them to us.'],
                     ['Verifik', 'receives your cédula number at sign-up and returns the name registered to it.'],
                     ['Cloudflare', 'checks that you are not a bot on the sign-up page, using information about your browser and connection.'],
                     ['Resend', 'delivers our emails, including messages sent through the Contact form.'],
@@ -64,7 +67,7 @@ const CONTENT = {
                 list: [
                     ['Login cookie', 'keeps you signed in. It ends after 3 hours without activity.'],
                     ['Browser storage', 'remembers your cart (emptied when you sign out yourself), your last activity (for that automatic sign-out) and that you closed the escrow notice.'],
-                    ['Providers', 'Stripe and Cloudflare may set their own cookies or similar storage to prevent fraud and bots.'],
+                    ['Providers', 'Stripe, ONVO and Cloudflare may set their own cookies or similar storage to prevent fraud and bots.'],
                 ],
             },
             {
@@ -93,7 +96,7 @@ const CONTENT = {
     },
     es: {
         title: 'Política de Privacidad',
-        subtitle: 'Última actualización: noviembre 2026. Qué recopila Subasti, para qué, quién lo recibe y sus opciones.',
+        subtitle: 'Última actualización: diciembre 2026. Qué recopila Subasti, para qué, quién lo recibe y sus opciones.',
         contactLink: 'página de Contacto',
         sections: [
             {
@@ -101,6 +104,7 @@ const CONTENT = {
                 p: ['Información que usted nos da:'],
                 list: [
                     ['Cuenta', 'número de cédula, el nombre registrado a esa cédula, nombre de perfil, correo, teléfono, provincia y cantón, contraseña y, si lo desea, foto de perfil y política de devoluciones.'],
+                    ['Registro sin cédula', 'si usted no es costarricense, su nombre, nacionalidad, número de documento y una foto de su pasaporte u otro documento de identidad, que nos envía por WhatsApp. Un administrador de Subasti lo compara con sus datos y, en una videollamada, con su rostro antes de aprobar su cuenta.'],
                     ['Publicaciones', 'títulos, descripciones, detalles, precios y fotos que usted publica.'],
                     ['Compras y ventas', 'pedidos, pujas, ofertas, reclamos y sus motivos, reseñas que escriba, reportes que envíe sobre publicaciones o cuentas, direcciones de entrega, información de rastreo y el número de SINPE Móvil desde el que indica haber pagado.'],
                     ['Datos guardados', 'direcciones de entrega y números de SINPE Móvil que decida guardar. De las tarjetas guardadas solo conservamos una referencia a su registro en nuestro procesador de pagos.'],
@@ -135,6 +139,8 @@ const CONTENT = {
                     ['Vercel', 'aloja el sitio web y almacena las fotos subidas.'],
                     ['Neon', 'aloja nuestra base de datos.'],
                     ['Stripe', 'procesa los pagos con tarjeta y almacena las tarjetas guardadas. Usted escribe el número en el formulario propio de Stripe; nunca llega a nuestros servidores.'],
+                    ['ONVO', 'procesador de pagos costarricense que también procesa pagos con tarjeta. Usted escribe el número en el formulario seguro de ONVO; nunca llega a nuestros servidores. Que un pago pase por Stripe o por ONVO depende de cuál estemos usando en ese momento.'],
+                    ['WhatsApp (Meta)', 'transporta la foto del documento y los mensajes de las personas que se registran sin cédula, cuando nos los envían.'],
                     ['Verifik', 'recibe su número de cédula al registrarse y devuelve el nombre registrado a esa cédula.'],
                     ['Cloudflare', 'comprueba que usted no es un robot en la página de registro, usando información de su navegador y conexión.'],
                     ['Resend', 'entrega nuestros correos, incluidos los mensajes del formulario de Contacto.'],
@@ -147,7 +153,7 @@ const CONTENT = {
                 list: [
                     ['Cookie de sesión', 'mantiene su sesión iniciada. Termina tras 3 horas sin actividad.'],
                     ['Almacenamiento del navegador', 'recuerda su carrito (se vacía cuando usted cierra sesión), su última actividad (para ese cierre automático) y que cerró el aviso del depósito en garantía.'],
-                    ['Proveedores', 'Stripe y Cloudflare pueden usar sus propias cookies o almacenamiento similar para prevenir fraude y robots.'],
+                    ['Proveedores', 'Stripe, ONVO y Cloudflare pueden usar sus propias cookies o almacenamiento similar para prevenir fraude y robots.'],
                 ],
             },
             {

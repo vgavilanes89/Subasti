@@ -285,8 +285,8 @@ export const HELP_TOPICS = [
                 id: 'pay-card',
                 q: T('Is paying by card safe?', '¿Es seguro pagar con tarjeta?'),
                 a: [
-                    T('Card payments are processed by Stripe. Your card number goes straight to Stripe and is never seen or stored by Subasti. You can save a card for next time, and remove it whenever you like, in Profile → Addresses & Payments.',
-                      'Los pagos con tarjeta los procesa Stripe. El número de tu tarjeta va directo a Stripe y Subasti nunca lo ve ni lo almacena. Puedes guardar una tarjeta para la próxima vez y eliminarla cuando quieras en Perfil → Direcciones y Pagos.'),
+                    T('Card payments are processed by Stripe or ONVO, secure payment processors. Your card number goes straight to them and is never seen or stored by Subasti. When saving cards is available, you can save one for next time and remove it whenever you like, in Profile → Addresses & Payments.',
+                      'Los pagos con tarjeta los procesan Stripe u ONVO, procesadores de pago seguros. El número de tu tarjeta va directo a ellos y Subasti nunca lo ve ni lo almacena. Cuando se pueden guardar tarjetas, puedes guardar una para la próxima vez y eliminarla cuando quieras en Perfil → Direcciones y Pagos.'),
                 ],
                 links: [{ to: '/profile?tab=wallet', label: T('Addresses & Payments', 'Direcciones y Pagos') }],
                 kw: T('stripe credit debit secure', 'stripe credito debito seguro'),
