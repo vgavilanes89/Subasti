@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
-import { getOrderById, generatePaymentReference } from '../_lib/orders.js';
+import { getOrderById, generatePaymentReference, convertOrderToColones } from '../_lib/orders.js';
+import { getUsdRate } from '../_lib/exchangeRate.js';
 import { getItemById, isSuspendedUser } from '../_lib/items.js';
 import { getSinpeNumber } from '../_lib/settings.js';
 import { parseSinpePhone } from '../_lib/wallet.js';
@@ -65,6 +66,16 @@ export default async function handler(req, res) {
 
     let orders = rows.filter((o) => o.status === ORDER_STATUS.PENDING_PAYMENT);
     if (orders.length === 0) return res.status(409).json({ error: 'NOT_PAYABLE' });
+
+    // SINPE Móvil moves colones: a dollar order (an auction win) is converted at
+    // the 3-day average rate, and stays in colones from here on.
+    if (orders.some((o) => o.currency === 'USD')) {
+      const { rate } = await getUsdRate(sql);
+      if (!rate) return res.status(503).json({ error: 'RATE_UNAVAILABLE' });
+      orders = await Promise.all(orders.map((o) => convertOrderToColones(sql, o, rate)));
+      orders = orders.filter((o) => o.status === ORDER_STATUS.PENDING_PAYMENT);
+      if (orders.length === 0) return res.status(409).json({ error: 'NOT_PAYABLE' });
+    }
 
     // No payment instructions for a suspended seller. Reporting a transfer already
     // made stays open, so an admin can still check it and refund.

@@ -138,12 +138,23 @@ export const CartProvider = ({ children }) => {
         setCart(current => current.map(x => x.id === id ? { ...x, qty: Math.min(parsed, maxQty) } : x));
     };
 
+    // Each dollar-priced line can be paid in dollars, as a checkout of its own.
+    const setPayUsd = (id, payUsd) => {
+        setCart(current => current.map(x => x.id === id ? { ...x, payUsd: Boolean(payUsd) } : x));
+    };
+
+    // What a finished checkout took out of the cart; the rest waits for its own.
+    const removeMany = useCallback((ids) => {
+        const gone = new Set(ids);
+        setCart(current => current.filter(x => !gone.has(x.id)));
+    }, [setCart]);
+
     const clearCart = useCallback(() => setCart([]), [setCart]);
 
     const cartCount = cart.reduce((total, item) => total + item.qty, 0);
 
     return (
-        <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, cartLoading }}>
+        <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, setPayUsd, removeMany, clearCart, cartCount, cartLoading }}>
             {children}
         </CartContext.Provider>
     );

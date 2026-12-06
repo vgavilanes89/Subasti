@@ -36,6 +36,7 @@ const PUBLIC = {
   'payments/webhook': ['POST'], // needs Stripe's signature
   'payments/onvo-webhook': ['POST'], // needs ONVO's signature
   'payments/config': ['GET'], // which card form to show
+  'payments/exchange-rate': ['GET'], // the rate dollar listings are converted at
   'cron/auction-results': ['GET'], // open only while CRON_SECRET is unset
 };
 // Admin endpoints outside api/admin/.

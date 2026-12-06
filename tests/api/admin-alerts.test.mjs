@@ -74,7 +74,7 @@ test('card forms are card only', async () => {
     saleType: 'buy', category: 'Electronics', currency: 'USD', price: 20, quantity: 1,
     images: ['https://images.example.test/a.jpg', 'https://images.example.test/b.jpg', 'https://images.example.test/c.jpg'], shippingLocal: true, paymentMethods: ['card'],
   } })).body;
-  await call('payments/create-intent', { as: buyer, body: { items: [{ id: item.id, qty: 1 }], fulfillment: 'pickup' } });
+  await call('payments/create-intent', { as: buyer, body: { items: [{ id: item.id, qty: 1 }], fulfillment: 'pickup', pay: 'usd' } });
   const made = stripe.at(-1).params;
   assert.deepEqual(made.payment_method_types, ['card']);
   assert.equal('automatic_payment_methods' in made, false);

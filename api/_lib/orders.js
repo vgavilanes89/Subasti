@@ -1,4 +1,6 @@
 import { randomUUID, randomInt } from 'crypto';
+import { toColones } from '../../src/data/pricing.js';
+import { ORDER_STATUS } from '../../src/data/escrow.js';
 
 // The frontend (BuyerDashboard, SellerDashboard, escrow.js) does plain
 // millisecond arithmetic on these fields (e.g. `Date.now() > order.paymentDueAt`),
@@ -41,6 +43,11 @@ export function toPublicOrder(row) {
     paymentReference: row.payment_reference || null,
     paymentReportedAt: toMs(row.payment_reported_at),
     paymentVerifiedAt: toMs(row.payment_verified_at),
+    // What the seller listed, when this order was converted to colones.
+    listedAmount: row.listed_amount === null || row.listed_amount === undefined ? null : Number(row.listed_amount),
+    listedShipping: row.listed_shipping === null || row.listed_shipping === undefined ? null : Number(row.listed_shipping),
+    listedCurrency: row.listed_currency || null,
+    exchangeRate: row.exchange_rate === null || row.exchange_rate === undefined ? null : Number(row.exchange_rate),
   };
 }
 
@@ -74,4 +81,23 @@ export function generateOrderId() {
 export async function getOrderById(sql, id) {
   const rows = await sql`SELECT * FROM orders WHERE id = ${id}`;
   return rows[0] || null;
+}
+
+// An unpaid order in dollars (an auction win) is charged in colones unless the
+// buyer pays it in dollars by card. Converting it fixes the rate and keeps what
+// the seller listed. Orders that are not unpaid dollar orders come back unchanged.
+export async function convertOrderToColones(sql, order, rate) {
+  if (order.currency !== 'USD' || order.status !== ORDER_STATUS.PENDING_PAYMENT) return order;
+  const qty = order.quantity || 1;
+  const amount = toColones(Number(order.amount) / qty, rate) * qty;
+  const shipping = toColones(Number(order.shipping_cost || 0), rate);
+  const rows = await sql`
+    UPDATE orders SET
+      listed_amount = amount, listed_shipping = shipping_cost, listed_currency = 'USD', exchange_rate = ${rate},
+      amount = ${amount}, shipping_cost = ${shipping}, currency = 'CRC'
+    WHERE id = ${order.id} AND status = ${ORDER_STATUS.PENDING_PAYMENT} AND currency = 'USD'
+    RETURNING *
+  `;
+  // Someone else converted or paid it first: use whatever it is now.
+  return rows[0] || getOrderById(sql, order.id);
 }

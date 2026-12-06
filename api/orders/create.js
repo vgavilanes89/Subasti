@@ -8,6 +8,8 @@ import { parseSinpePhone } from '../_lib/wallet.js';
 import { ESCROW_WINDOW_MS, ORDER_STATUS } from '../../src/data/escrow.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { checkoutBelowCardMinimum } from '../../src/data/cardMinimum.js';
+import { priceLine } from '../../src/data/pricing.js';
+import { getUsdRate } from '../_lib/exchangeRate.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -63,11 +65,24 @@ export default async function handler(req, res) {
     }
   }
 
+  // SINPE Móvil moves colones, so dollar-priced items are charged in colones at
+  // the 3-day average rate.
+  const needsRate = resolved.some(({ item }) => (item.currency || 'CRC') === 'USD');
+  const { rate } = needsRate ? await getUsdRate(sql) : { rate: null };
+  const priced = [];
+  for (const { item, qty } of resolved) {
+    const result = priceLine({ item, qty, fulfillment, rate, payUsd: false });
+    if (result.error) {
+      return res.status(result.error === 'RATE_UNAVAILABLE' ? 503 : 400).json({ error: result.error, itemId: item.id });
+    }
+    priced.push(result.line);
+  }
+
   // The buyer can only pay a way the seller accepts for every item.
   // Too small for a card, SINPE is the only way, whatever the listing says.
-  const tooSmallForCard = checkoutBelowCardMinimum(resolved.map(({ item, qty }) => ({
-    total: (item.buyNowPrice || item.price) * qty + (fulfillment === 'ship' ? (item.shippingCost || 0) : 0),
-    currency: item.currency,
+  const tooSmallForCard = checkoutBelowCardMinimum(priced.map((line) => ({
+    total: line.amount + line.shippingCost,
+    currency: line.currency,
   })));
   const requestedMethod = paymentMethod || 'sinpe';
   for (const { item } of resolved) {
@@ -136,24 +151,24 @@ export default async function handler(req, res) {
   // One reference for the whole checkout: the buyer makes a single transfer.
   const paymentReference = generatePaymentReference();
   const inserted = [];
-  for (const { item, qty } of resolved) {
-    const unitPrice = item.buyNowPrice || item.price;
+  for (const [index, { item, qty }] of resolved.entries()) {
     const id = generateOrderId();
-    const amount = unitPrice * qty;
-    const shippingCost = fulfillment === 'ship' ? (item.shippingCost || 0) : 0;
+    const { amount, shippingCost, currency, listed } = priced[index];
     const payByAt = now + ESCROW_WINDOW_MS;
 
     const rows = await sql`
       INSERT INTO orders (
         id, buyer_id, seller_id, item_id, item_title, image, amount, currency,
         shipping_cost, status, fulfillment, order_type, payment_method,
-        purchased_at, payment_due_at, shipping_address, sinpe_phone, payment_reference, quantity
+        purchased_at, payment_due_at, shipping_address, sinpe_phone, payment_reference, quantity,
+        listed_amount, listed_shipping, listed_currency, exchange_rate
       ) VALUES (
         ${id}, ${userId}, ${item.sellerId}, ${item.id}, ${item.title}, ${item.image},
-        ${amount}, ${item.currency || 'CRC'}, ${shippingCost}, ${ORDER_STATUS.PENDING_PAYMENT},
+        ${amount}, ${currency}, ${shippingCost}, ${ORDER_STATUS.PENDING_PAYMENT},
         ${fulfillment}, 'buy_now', 'sinpe',
         to_timestamp(${now} / 1000.0), to_timestamp(${payByAt} / 1000.0),
-        ${shippingAddress ? JSON.stringify(shippingAddress) : null}, ${sinpePhone}, ${paymentReference}, ${qty}
+        ${shippingAddress ? JSON.stringify(shippingAddress) : null}, ${sinpePhone}, ${paymentReference}, ${qty},
+        ${listed ? listed.amount : null}, ${listed ? listed.shippingCost : null}, ${listed ? listed.currency : null}, ${listed ? listed.rate : null}
       )
       RETURNING *
     `;

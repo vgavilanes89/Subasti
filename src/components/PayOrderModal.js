@@ -10,6 +10,8 @@ import { cardBrandName } from '../lib/walletFormat';
 import { PAYMENT_METHODS } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
+import { toColones } from '../data/pricing';
+import { useUsdRate, formatRate } from '../lib/useUsdRate';
 
 // Why the server wouldn't start a card payment.
 const intentError = async (res) => new Error((await res.json().catch(() => ({}))).error || 'CREATE_INTENT_FAILED');
@@ -26,7 +28,7 @@ async function waitForPaidOrder(paymentIntentId, attempts = 8, delayMs = 800) {
     return null;
 }
 
-const SavedCardPayForm = ({ order, L, cardId, onPaid, onClose }) => {
+const SavedCardPayForm = ({ order, L, cardId, pay, onPaid, onClose }) => {
     const stripe = useStripe();
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -39,7 +41,7 @@ const SavedCardPayForm = ({ order, L, cardId, onPaid, onClose }) => {
             const res = await fetch('/api/payments/create-intent-for-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, paymentMethodId: cardId }),
+                body: JSON.stringify({ orderId: order.id, paymentMethodId: cardId, ...(pay === 'usd' ? { pay: 'usd' } : {}) }),
             });
             if (!res.ok) throw await intentError(res);
             const { clientSecret } = await res.json();
@@ -133,16 +135,31 @@ const CardPaymentForm = ({ order, loc, L, onPaid, onClose }) => {
 
 // `methods`: the payment methods the seller accepts for this item.
 const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accepted = PAYMENT_METHODS }) => {
+    // Everything is charged in colones. An unpaid order in dollars is converted at
+    // the 3-day average rate once the buyer starts paying in colones, or paid in
+    // dollars, by card only, if they choose that first.
+    const usdRate = useUsdRate();
+    const rate = usdRate && usdRate.rate ? usdRate.rate : null;
+    const listedInDollars = order.currency === 'USD';
+    const cardAccepted = accepted.includes('card');
+    const [payIn, setPayIn] = useState(listedInDollars ? null : 'crc'); // null = not chosen yet
+    const quantity = order.quantity || 1;
+    const colonesTotal = rate
+        ? toColones(order.amount / quantity, rate) * quantity + toColones(order.shippingCost || 0, rate)
+        : null;
+    const converting = listedInDollars && payIn === 'crc';
+    const shownCurrency = converting ? 'CRC' : order.currency;
+    const total = converting ? (colonesTotal || 0) : order.amount + (order.shippingCost || 0);
     // Too small for the card processor: SINPE Móvil only.
-    const belowCardMinimum = isBelowCardMinimum(order.amount + (order.shippingCost || 0), order.currency);
-    const methods = belowCardMinimum ? ['sinpe'] : accepted;
+    const belowCardMinimum = isBelowCardMinimum(total, shownCurrency);
+    const methods = payIn === 'usd' ? ['card'] : (belowCardMinimum ? ['sinpe'] : accepted);
     const [tab, setTab] = useState(methods[0] || 'card');
     const [clientSecret, setClientSecret] = useState(null);
     const [onvoIntentId, setOnvoIntentId] = useState(null);
     const cardConfig = useCardConfig();
     const onvoMode = Boolean(cardConfig && cardConfig.cardProvider === 'onvo');
     const [error, setError] = useState('');
-    const fetchedIntent = useRef(false);
+    const fetchedIntent = useRef(null);
     const [savedCards, setSavedCards] = useState([]);
     const [selectedCardId, setSelectedCardId] = useState(null); // null = a new card
     const [savedSinpe, setSavedSinpe] = useState([]);
@@ -164,8 +181,6 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
         return () => { cancelled = true; };
     }, []);
 
-    const total = order.amount + (order.shippingCost || 0);
-
     const L = loc === 'en' ? {
         title: 'Complete Payment',
         card: 'Credit/Debit Card',
@@ -182,6 +197,14 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
         sinpeFrom: 'Your SINPE Móvil number (the number you pay from)',
         sinpePhoneRequired: 'Enter the 8-digit SINPE Móvil number you are paying from.',
         total: 'Total',
+        chooseCurrency: 'How do you want to pay?',
+        inColones: 'Pay in colones',
+        inDollars: 'Pay in dollars',
+        cardOnly: 'card only',
+        rateUsed: (value) => `at ${value} per US$1, the average of the last 3 days`,
+        rateFixed: 'Once you start paying in colones the rate is fixed for this order.',
+        noRate: 'The exchange rate is not available right now, so paying in colones is not possible yet.',
+        listedTotal: 'Listed price',
         emailNeeded: emailNeededText('en'),
         sellerUnavailable: 'This seller\'s account is suspended. Do not pay; contact us about this order.',
     } : {
@@ -200,6 +223,14 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
         sinpeFrom: 'Tu número de SINPE Móvil (el número desde el que pagas)',
         sinpePhoneRequired: 'Escribe el número de SINPE Móvil de 8 dígitos desde el que pagas.',
         total: 'Total',
+        chooseCurrency: '¿Cómo quieres pagar?',
+        inColones: 'Pagar en colones',
+        inDollars: 'Pagar en dólares',
+        cardOnly: 'solo tarjeta',
+        rateUsed: (value) => `a ${value} por US$1, el promedio de los últimos 3 días`,
+        rateFixed: 'Una vez que empiezas a pagar en colones, el tipo de cambio queda fijo para este pedido.',
+        noRate: 'El tipo de cambio no está disponible por ahora, así que aún no se puede pagar en colones.',
+        listedTotal: 'Precio publicado',
         emailNeeded: emailNeededText('es'),
         sellerUnavailable: 'La cuenta de este vendedor está suspendida. No pagues; contáctanos sobre este pedido.',
     };
@@ -213,12 +244,16 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
         // remount cycle would flip "cancelled" true on the one closure whose
         // fetch is actually in flight (since the ref guard skips a second
         // one), discarding its result when it resolves.
-        if (tab !== 'card' || fetchedIntent.current) return;
-        fetchedIntent.current = true;
+        if (tab !== 'card' || payIn === null) return;
+        // Once per choice of currency: the first intent in colones fixes the rate.
+        if (fetchedIntent.current === payIn) return;
+        fetchedIntent.current = payIn;
+        setClientSecret(null);
+        setOnvoIntentId(null);
         fetch('/api/payments/create-intent-for-order', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId: order.id }),
+            body: JSON.stringify({ orderId: order.id, ...(payIn === 'usd' ? { pay: 'usd' } : {}) }),
         })
             .then(async (res) => {
                 if (!res.ok) throw await intentError(res);
@@ -230,7 +265,13 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
             })
             .catch((err) => setError(err.message === EMAIL_NOT_CONFIRMED ? L.emailNeeded : err.message === 'SELLER_UNAVAILABLE' ? L.sellerUnavailable : L.payError));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tab]);
+    }, [tab, payIn]);
+
+    const choose = (currency) => {
+        setError('');
+        setPayIn(currency);
+        setTab(currency === 'usd' ? 'card' : (accepted[0] || 'card'));
+    };
 
     return (
         <div className="pay-order-modal-overlay" onClick={onClose}>
@@ -240,8 +281,39 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                     <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={L.cancel}>×</button>
                 </div>
                 <p className="text-sm text-gray-600 mb-1">{order.itemTitle}</p>
-                <p className="text-xl font-bold text-gray-800 mb-4">{L.total}: {formatMoney(total, loc, order.currency)}</p>
-                {belowCardMinimum && <p className="text-sm text-amber-700 mb-3">{cardMinimumText(order.currency, loc)}</p>}
+                {payIn === null ? (
+                    <p className="text-xl font-bold text-gray-800 mb-4">{L.listedTotal}: {formatMoney(order.amount + (order.shippingCost || 0), loc, 'USD')}</p>
+                ) : (
+                    <p className="text-xl font-bold text-gray-800 mb-4">{L.total}: {formatMoney(total, loc, shownCurrency)}</p>
+                )}
+                {listedInDollars && (
+                    <div className="space-y-2 mb-4">
+                        {payIn === null && <p className="text-sm font-semibold text-gray-700">{L.chooseCurrency}</p>}
+                        <button
+                            type="button"
+                            disabled={!rate}
+                            onClick={() => choose('crc')}
+                            className={`w-full text-left p-3 rounded-lg border-2 disabled:opacity-50 ${payIn === 'crc' ? 'border-purple-600 bg-purple-50' : 'border-gray-200'}`}
+                        >
+                            <span className="font-semibold">{L.inColones}</span>
+                            {rate && <span className="block text-sm text-gray-600">{formatMoney(colonesTotal, loc, 'CRC')} · {L.rateUsed(formatRate(rate, loc))}</span>}
+                        </button>
+                        {cardAccepted && (
+                            <button
+                                type="button"
+                                onClick={() => choose('usd')}
+                                className={`w-full text-left p-3 rounded-lg border-2 ${payIn === 'usd' ? 'border-purple-600 bg-purple-50' : 'border-gray-200'}`}
+                            >
+                                <span className="font-semibold">{L.inDollars} ({L.cardOnly})</span>
+                                <span className="block text-sm text-gray-600">{formatMoney(order.amount + (order.shippingCost || 0), loc, 'USD')}</span>
+                            </button>
+                        )}
+                        {payIn === null && usdRate !== undefined && !rate && <p className="text-xs text-red-600">{L.noRate}</p>}
+                        {payIn === null && rate && <p className="text-xs text-gray-500">{L.rateFixed}</p>}
+                    </div>
+                )}
+                {payIn !== null && belowCardMinimum && <p className="text-sm text-amber-700 mb-3">{cardMinimumText(shownCurrency, loc)}</p>}
+                {payIn !== null && (<>
 
                 <div className="flex border-b mb-4">
                     {methods.map((method) => (
@@ -277,7 +349,7 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
 
                 {tab === 'card' && !onvoMode && selectedCardId && (
                     <Elements stripe={getStripePromise()}>
-                        <SavedCardPayForm order={order} L={L} cardId={selectedCardId} onPaid={onPaid} onClose={onClose} />
+                        <SavedCardPayForm order={order} L={L} cardId={selectedCardId} pay={payIn} onPaid={onPaid} onClose={onClose} />
                     </Elements>
                 )}
 
@@ -325,6 +397,7 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                         closeLabel={L.cancel}
                     />
                 )}
+                </>)}
             </div>
         </div>
     );

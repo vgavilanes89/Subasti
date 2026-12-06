@@ -8,6 +8,8 @@ import { cardProvider, createOnvoIntent } from '../_lib/onvo.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { isBelowCardMinimum } from '../../src/data/cardMinimum.js';
+import { priceLine } from '../../src/data/pricing.js';
+import { getUsdRate } from '../_lib/exchangeRate.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -25,6 +27,9 @@ export default async function handler(req, res) {
   const cart = Array.isArray(body.items) ? body.items : [];
   const fulfillment = body.fulfillment === 'pickup' ? 'pickup' : 'ship';
   const shippingAddress = fulfillment === 'ship' ? sanitizeShippingAddress(body.shippingAddress) : null;
+  // Everything is charged in colones unless the buyer chose to pay dollar-priced
+  // items in dollars: a checkout of its own, by card.
+  const payUsd = body.pay === 'usd';
 
   if (cart.length === 0) {
     return res.status(400).json({ error: 'Cart is empty' });
@@ -73,28 +78,42 @@ export default async function handler(req, res) {
     }
   }
 
-  const currencies = new Set(resolved.map(({ item }) => item.currency || 'CRC'));
-  if (currencies.size > 1) {
-    return res.status(400).json({ error: 'MIXED_CURRENCY_CART' });
-  }
-  const currency = [...currencies][0];
-
+  // Dollar-priced items are converted at the 3-day average rate, unless this
+  // whole checkout is being paid in dollars.
+  const needsRate = !payUsd && resolved.some(({ item }) => (item.currency || 'CRC') === 'USD');
+  const { rate } = needsRate ? await getUsdRate(sql) : { rate: null };
   let total = 0;
-  const snapshot = resolved.map(({ item, qty }) => {
-    const unitPrice = item.buyNowPrice || item.price;
-    const shippingCost = fulfillment === 'ship' ? (item.shippingCost || 0) : 0;
-    total += unitPrice * qty + shippingCost;
-    return {
+  const currencies = new Set();
+  const snapshot = [];
+  for (const { item, qty } of resolved) {
+    const priced = priceLine({ item, qty, fulfillment, rate, payUsd });
+    if (priced.error) {
+      return res.status(priced.error === 'RATE_UNAVAILABLE' ? 503 : 400).json({ error: priced.error, itemId: item.id });
+    }
+    const { line } = priced;
+    currencies.add(line.currency);
+    total += line.amount + line.shippingCost;
+    snapshot.push({
       id: item.id,
       qty,
       title: item.title,
       image: item.image,
       sellerId: item.sellerId,
-      currency: item.currency || 'CRC',
-      amount: unitPrice * qty,
-      shippingCost,
-    };
-  });
+      currency: line.currency,
+      amount: line.amount,
+      shippingCost: line.shippingCost,
+      // What the seller listed, when this line was converted to colones.
+      ...(line.listed ? {
+        listedAmount: line.listed.amount, listedShipping: line.listed.shippingCost,
+        listedCurrency: line.listed.currency, exchangeRate: line.listed.rate,
+      } : {}),
+    });
+  }
+  // Only dollars are paid in dollars, so a mix can't happen here; a card pays one currency.
+  if (currencies.size > 1) {
+    return res.status(400).json({ error: 'MIXED_CURRENCY_CART' });
+  }
+  const currency = [...currencies][0];
 
   if (total <= 0) {
     return res.status(400).json({ error: 'Invalid order total' });
@@ -139,5 +158,5 @@ export default async function handler(req, res) {
     ON CONFLICT (payment_intent_id) DO UPDATE SET cart = EXCLUDED.cart, fulfillment = EXCLUDED.fulfillment, shipping_address = EXCLUDED.shipping_address
   `;
 
-  return res.status(200).json({ provider, clientSecret, paymentIntentId });
+  return res.status(200).json({ provider, clientSecret, paymentIntentId, currency, total, exchangeRate: rate });
 }

@@ -15,7 +15,9 @@ import { cardBrandName, formatSinpePhone } from '../lib/walletFormat';
 import { getStripePromise } from '../lib/stripe';
 import { useCardConfig } from '../lib/cardProvider';
 import OnvoCardForm from '../components/OnvoCardForm';
-import { commonPaymentMethods, acceptedMethods, paymentMethodLabel } from '../data/paymentMethods';
+import { commonPaymentMethods, acceptedMethods, paymentMethodLabel, itemAcceptsMethod } from '../data/paymentMethods';
+import { toColones } from '../data/pricing';
+import { useUsdRate, formatRate } from '../lib/useUsdRate';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
 
@@ -33,13 +35,45 @@ async function waitForOrders(paymentIntentId, attempts = 8, delayMs = 800) {
 
 const CheckoutPage = ({ loc }) => {
     const { user } = useAuth();
-    const { cart, clearCart } = useCart();
+    const { cart, removeMany } = useCart();
     const { items } = useItems();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
     const cardConfig = useCardConfig();
-    const cartWithDetails = useMemo(() => cart.map(cartItem => ({ ...cartItem, ...items.find(item => item.id === cartItem.id) })), [cart, items]);
+    const allDetails = useMemo(() => cart.map(cartItem => ({ ...cartItem, ...items.find(item => item.id === cartItem.id) })), [cart, items]);
+
+    // Everything is charged in colones; a dollar price is converted at the rate.
+    // A dollar item the buyer chose to pay in dollars (card only) is a checkout of
+    // its own, so the cart splits in two and each half is checked out separately.
+    const usdRate = useUsdRate();
+    const rate = usdRate && usdRate.rate ? usdRate.rate : null;
+    const usdGroup = useMemo(
+        () => allDetails.filter(i => i.payUsd && itemCurrency(i) === 'USD' && itemAcceptsMethod(i, 'card')),
+        [allDetails]
+    );
+    const colonesGroup = useMemo(() => allDetails.filter(i => !usdGroup.includes(i)), [allDetails, usdGroup]);
+    const [chosenMode, setChosenMode] = useState('crc');
+    const mode = (chosenMode === 'usd' && usdGroup.length > 0) || colonesGroup.length === 0 ? 'usd' : 'crc';
+    const needsRate = mode === 'crc' && colonesGroup.some(i => itemCurrency(i) === 'USD');
+    const rateLoading = needsRate && usdRate === undefined;
+    const rateProblem = needsRate && usdRate !== undefined && !rate;
+    const cartWithDetails = useMemo(() => {
+        if (mode === 'usd') return usdGroup;
+        if (!rate) return colonesGroup;
+        return colonesGroup.map(i => (itemCurrency(i) !== 'USD' ? i : {
+            ...i,
+            currency: 'CRC',
+            price: toColones(i.price, rate),
+            buyNowPrice: i.buyNowPrice ? toColones(i.buyNowPrice, rate) : i.buyNowPrice,
+            shippingCost: toColones(i.shippingCost || 0, rate),
+            listedUnit: i.buyNowPrice || i.price,
+        }));
+    }, [mode, usdGroup, colonesGroup, rate]);
+    // What a finished checkout takes out of the cart, and what is left for the other.
+    const paidIds = useMemo(() => cartWithDetails.map(i => i.id), [cartWithDetails]);
+    const clearPaid = () => removeMany(paidIds);
+    const otherCount = allDetails.length - cartWithDetails.length;
 
     const L = loc === 'en' ? {
         title: 'Checkout',
@@ -88,7 +122,15 @@ const CheckoutPage = ({ loc }) => {
         placing: 'Securing payment…',
         noCommonPayment: "These items can't be paid for together: the sellers accept different payment methods. Buy them in separate orders.",
         acceptsLabel: 'Accepts',
-        mixedCurrency: 'Your cart mixes CRC and USD items. Card payment supports one currency per order — remove items so only one currency remains, or pay with SINPE Móvil.',
+        rateUnavailable: 'The exchange rate is not available right now, so dollar-priced items cannot be charged in colones. Try again in a little while, or choose to pay them in dollars by card from your cart.',
+        rateLoading: 'Loading the exchange rate…',
+        rateNote: (value) => `Prices in dollars are charged in colones at ${value} per US$1, the average of the last 3 days of the official reference rate.`,
+        usdNote: 'These items are paid in dollars, by card only, as a separate order.',
+        groupColones: 'Pay in colones',
+        groupDollars: 'Pay in dollars (card)',
+        twoCheckouts: 'You chose to pay some items in dollars, so your cart is two separate checkouts. This is one of them.',
+        orderSuccessMore: 'Payment secured in Subasti escrow. Now complete your other checkout.',
+        listedAt: 'listed at',
         cardUnavailable: 'Card payment is unavailable right now.',
         onvoCardNote: 'Press "Place Order" and you will enter your card details securely on the next step.',
         confirming: 'Confirming your payment…',
@@ -139,7 +181,15 @@ const CheckoutPage = ({ loc }) => {
         placing: 'Asegurando pago…',
         noCommonPayment: 'Estos artículos no se pueden pagar juntos: los vendedores aceptan métodos de pago distintos. Cómpralos en pedidos separados.',
         acceptsLabel: 'Acepta',
-        mixedCurrency: 'Su carrito mezcla artículos en CRC y USD. El pago con tarjeta admite una sola moneda por orden — elimine artículos hasta dejar una sola moneda, o pague con SINPE Móvil.',
+        rateUnavailable: 'El tipo de cambio no está disponible por ahora, así que los artículos en dólares no se pueden cobrar en colones. Intenta de nuevo en un rato, o elige pagarlos en dólares con tarjeta desde tu carrito.',
+        rateLoading: 'Cargando el tipo de cambio…',
+        rateNote: (value) => `Los precios en dólares se cobran en colones a ${value} por US$1, el promedio de los últimos 3 días del tipo de cambio de referencia oficial.`,
+        usdNote: 'Estos artículos se pagan en dólares, solo con tarjeta, como un pedido aparte.',
+        groupColones: 'Pagar en colones',
+        groupDollars: 'Pagar en dólares (tarjeta)',
+        twoCheckouts: 'Elegiste pagar algunos artículos en dólares, así que tu carrito son dos compras separadas. Esta es una de ellas.',
+        orderSuccessMore: 'Pago asegurado en depósito Subasti. Ahora completa tu otra compra.',
+        listedAt: 'publicado en',
         cardUnavailable: 'El pago con tarjeta no está disponible en este momento.',
         onvoCardNote: 'Presiona "Realizar Pedido" y ingresarás los datos de tu tarjeta de forma segura en el siguiente paso.',
         confirming: 'Confirmando su pago…',
@@ -149,6 +199,11 @@ const CheckoutPage = ({ loc }) => {
     const isPickupAvailable = useMemo(() => cartWithDetails.every(item => item.shippingLocal), [cartWithDetails]);
 
     const [deliveryMethod, setDeliveryMethod] = useState(isShippingAvailable ? 'ship' : 'pickup');
+    // Switching between the colones and dollar checkouts can leave the chosen delivery unavailable.
+    useEffect(() => {
+        if (deliveryMethod === 'ship' && !isShippingAvailable && isPickupAvailable) setDeliveryMethod('pickup');
+        else if (deliveryMethod === 'pickup' && !isPickupAvailable && isShippingAvailable) setDeliveryMethod('ship');
+    }, [deliveryMethod, isShippingAvailable, isPickupAvailable]);
 
     const wallet = useWallet(user);
     const [selectedAddressId, setSelectedAddressId] = useState('new');
@@ -252,8 +307,9 @@ const CheckoutPage = ({ loc }) => {
     const belowCardMinimum = isSingleCurrency && cartWithDetails.length > 0 && isBelowCardMinimum(cardTotal, cardCurrency);
     const payOptions = useMemo(
         () => (belowCardMinimum ? ['sinpe'] : commonPaymentMethods(cartWithDetails))
-            .filter(m => m !== 'sinpe' || sinpeAvailable !== false),
-        [cartWithDetails, sinpeAvailable, belowCardMinimum]
+            .filter(m => m !== 'sinpe' || sinpeAvailable !== false)
+            .filter(m => mode !== 'usd' || m === 'card'),
+        [cartWithDetails, sinpeAvailable, belowCardMinimum, mode]
     );
     useEffect(() => {
         if (payOptions.length > 0 && !payOptions.includes(paymentMethod)) {
@@ -302,7 +358,10 @@ const CheckoutPage = ({ loc }) => {
             if (cancelled) return;
             setResumingRedirect(false);
             if (ready) {
-                clearCart();
+                // Only the checkout that was paid leaves the cart.
+                let ids = null;
+                try { ids = JSON.parse(sessionStorage.getItem('subasti:paying-ids')); sessionStorage.removeItem('subasti:paying-ids'); } catch { /* none saved */ }
+                if (Array.isArray(ids)) removeMany(ids);
                 alert(L.orderSuccess);
             }
             navigate('/profile?tab=buying', { replace: true });
@@ -344,7 +403,7 @@ const CheckoutPage = ({ loc }) => {
             walletApi.addSinpeNumber({ phone: sinpeDigits }).then(wallet.setPayments).catch(() => {});
         }
         // The orders exist (stock is reserved) but are NOT paid yet: show how to pay.
-        clearCart();
+        clearPaid();
         setSinpeCheckout({ reference: orders[0].paymentReference, phone: sinpeDigits });
     };
 
@@ -356,7 +415,7 @@ const CheckoutPage = ({ loc }) => {
                     target={{ reference: sinpeCheckout.reference }}
                     defaultPhone={sinpeCheckout.phone}
                     savedNumbers={wallet.payments.sinpe}
-                    onClose={() => navigate('/profile?tab=buying')}
+                    onClose={() => navigate(otherCount > 0 ? '/cart' : '/profile?tab=buying')}
                     closeLabel={L.payLater}
                 />
             </div>
@@ -401,12 +460,13 @@ const CheckoutPage = ({ loc }) => {
         selectedAddressId, handleAddressSelection, shippingData, handleFormChange, setShippingData, saveNewAddress,
         setSaveNewAddress, provinces, cities, paymentMethod, setPaymentMethod,
         subtotalsByCurrency, shippingByCurrency, totalsByCurrency, placing, setPlacing,
-        cardCurrency, cardTotal, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, clearCart, payOptions, belowCardMinimum,
+        cardCurrency, cardTotal, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, clearPaid, payOptions, belowCardMinimum,
         wallet, selectedCardId, setSelectedCardId, saveCard, setSaveCard, sinpePhone, setSinpePhone, sinpeDigits, saveSinpe, setSaveSinpe,
+        mode, usdGroup, colonesGroup, setChosenMode, otherCount, rate, rateLoading, rateProblem,
     };
 
     return (
-        <Elements stripe={cardConfig && cardConfig.cardProvider === 'stripe' ? getStripePromise() : null} options={stripeOptions}>
+        <Elements key={mode} stripe={cardConfig && cardConfig.cardProvider === 'stripe' ? getStripePromise() : null} options={stripeOptions}>
             <CheckoutFormBody {...sharedProps} cardConfig={cardConfig} />
         </Elements>
     );
@@ -418,9 +478,9 @@ const CheckoutFormBody = (props) => {
         selectedAddressId, handleAddressSelection, shippingData, handleFormChange, setShippingData, saveNewAddress,
         setSaveNewAddress, provinces, cities, paymentMethod, setPaymentMethod,
         subtotalsByCurrency, shippingByCurrency, totalsByCurrency, placing, setPlacing,
-        cardCurrency, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, user, clearCart, payOptions, belowCardMinimum,
+        cardCurrency, saveShippingAddressIfNeeded, handleSinpeSubmit, navigate, user, clearPaid, payOptions, belowCardMinimum,
         wallet, selectedCardId, setSelectedCardId, saveCard, setSaveCard, sinpePhone, setSinpePhone, sinpeDigits, saveSinpe, setSaveSinpe,
-        cardConfig,
+        cardConfig, mode, usdGroup, colonesGroup, setChosenMode, otherCount, rate, rateLoading, rateProblem,
     } = props;
 
     const stripe = useStripe();
@@ -434,7 +494,12 @@ const CheckoutFormBody = (props) => {
         // beat after this resolves; wait briefly, then proceed regardless —
         // the order will show up in Buying shortly even if it's not ready yet.
         await waitForOrders(paymentIntentId);
-        clearCart();
+        clearPaid();
+        setOnvoPayment(null);
+        if (otherCount > 0) {
+            alert(L.orderSuccessMore);
+            return;
+        }
         alert(L.orderSuccess);
         navigate('/profile?tab=buying');
     };
@@ -447,6 +512,10 @@ const CheckoutFormBody = (props) => {
         }
         if (payOptions.length === 0) {
             alert(L.noCommonPayment);
+            return;
+        }
+        if (rateLoading || rateProblem) {
+            alert(rateProblem ? L.rateUnavailable : L.rateLoading);
             return;
         }
         saveShippingAddressIfNeeded();
@@ -462,7 +531,7 @@ const CheckoutFormBody = (props) => {
             }
 
             if (!cardCurrency) {
-                alert(L.mixedCurrency);
+                alert(L.rateUnavailable);
                 return;
             }
             if (useOnvo) {
@@ -473,6 +542,7 @@ const CheckoutFormBody = (props) => {
                         items: cartWithDetails.map(item => ({ id: item.id, qty: item.qty })),
                         fulfillment: deliveryMethod,
                         shippingAddress: deliveryMethod === 'ship' ? shippingData : null,
+                        ...(mode === 'usd' ? { pay: 'usd' } : {}),
                     }),
                 });
                 if (!onvoRes.ok) {
@@ -504,6 +574,7 @@ const CheckoutFormBody = (props) => {
                     items: cartWithDetails.map(item => ({ id: item.id, qty: item.qty })),
                     fulfillment: deliveryMethod,
                     shippingAddress: deliveryMethod === 'ship' ? shippingData : null,
+                    ...(mode === 'usd' ? { pay: 'usd' } : {}),
                     ...(useSaved ? { paymentMethodId: selectedCardId } : { saveCard }),
                 }),
             });
@@ -513,6 +584,8 @@ const CheckoutFormBody = (props) => {
             }
             const { clientSecret, paymentIntentId } = await intentRes.json();
 
+            // A 3D Secure redirect leaves this page, so remember which lines this payment is for.
+            try { sessionStorage.setItem('subasti:paying-ids', JSON.stringify(cartWithDetails.map(i => i.id))); } catch { /* optional */ }
             const { error, paymentIntent } = useSaved
                 ? await stripe.confirmCardPayment(clientSecret, { payment_method: selectedCardId })
                 : await stripe.confirmPayment({
@@ -543,6 +616,23 @@ const CheckoutFormBody = (props) => {
             <h1 className="text-3xl font-bold text-gray-800 mb-6">{L.title}</h1>
             <EscrowPanel loc={loc} />
             <p className="text-sm text-gray-600 mb-6 -mt-2">{L.escrowNote}</p>
+            {usdGroup.length > 0 && colonesGroup.length > 0 && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+                    <p className="text-sm text-amber-800 mb-3">{L.twoCheckouts}</p>
+                    <div className="flex gap-3">
+                        <button type="button" onClick={() => setChosenMode('crc')} className={`px-4 py-2 rounded-lg border-2 text-sm font-semibold ${mode === 'crc' ? 'border-purple-600 bg-white text-purple-700' : 'border-transparent bg-amber-100 text-gray-700'}`}>
+                            {L.groupColones} ({colonesGroup.length})
+                        </button>
+                        <button type="button" onClick={() => setChosenMode('usd')} className={`px-4 py-2 rounded-lg border-2 text-sm font-semibold ${mode === 'usd' ? 'border-purple-600 bg-white text-purple-700' : 'border-transparent bg-amber-100 text-gray-700'}`}>
+                            {L.groupDollars} ({usdGroup.length})
+                        </button>
+                    </div>
+                </div>
+            )}
+            {mode === 'usd' && <p className="text-sm text-gray-600 mb-4">{L.usdNote}</p>}
+            {mode === 'crc' && rate && cartWithDetails.some(i => i.listedUnit) && (
+                <p className="text-sm text-gray-600 mb-4">{L.rateNote(formatRate(rate, loc))}</p>
+            )}
             <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-6">
                     {/* Delivery Method */}
@@ -718,7 +808,7 @@ const CheckoutFormBody = (props) => {
                                     )}
                                 </div>
                             ) : (
-                                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{L.mixedCurrency}</p>
+                                <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{rateLoading ? L.rateLoading : L.rateUnavailable}</p>
                             )
                         )}
                         {payOptions.length > 0 && paymentMethod === 'sinpe' && (
@@ -770,7 +860,10 @@ const CheckoutFormBody = (props) => {
                                 <div key={item.id} className="flex justify-between items-center text-sm">
                                     <div className="flex items-center">
                                         <img src={item.image} className="w-12 h-12 flex-shrink-0 object-cover rounded-md mr-3" alt={item.title}/>
-                                        <span>{item.title} <span className="text-gray-500">x{item.qty}</span></span>
+                                        <span>
+                                            {item.title} <span className="text-gray-500">x{item.qty}</span>
+                                            {item.listedUnit && <span className="block text-xs text-gray-400">{L.listedAt} {CRC(item.listedUnit, loc, 'USD')}</span>}
+                                        </span>
                                     </div>
                                     <span className="font-semibold">{CRC((item.buyNowPrice || item.price) * item.qty, loc, itemCurrency(item))}</span>
                                 </div>
@@ -781,7 +874,7 @@ const CheckoutFormBody = (props) => {
                             <div className="flex justify-between"><span>{L.shipping}</span><span>{Object.keys(shippingByCurrency).length === 0 ? L.free : formatMoneyTotals(shippingByCurrency, loc)}</span></div>
                             <div className="flex justify-between font-bold text-lg border-t pt-4 mt-2"><span>{L.total}</span><span>{formatMoneyTotals(totalsByCurrency, loc)}</span></div>
                         </div>
-                        <button type="submit" disabled={placing || payOptions.length === 0 || (useOnvo && paymentMethod === 'card' && Boolean(onvoPayment))} className="mt-6 w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors disabled:opacity-60">
+                        <button type="submit" disabled={placing || rateLoading || rateProblem || payOptions.length === 0 || (useOnvo && paymentMethod === 'card' && Boolean(onvoPayment))} className="mt-6 w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors disabled:opacity-60">
                             {placing ? L.placing : L.placeOrder}
                         </button>
                         <p className="text-xs text-gray-500 mt-3 text-center">{L.escrowNote}</p>

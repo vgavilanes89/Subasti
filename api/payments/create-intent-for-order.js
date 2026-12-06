@@ -1,7 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { getStripe, toStripeAmount } from '../_lib/stripe.js';
-import { getOrderById } from '../_lib/orders.js';
+import { getOrderById, convertOrderToColones } from '../_lib/orders.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { getItemById, isSuspendedUser } from '../_lib/items.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
@@ -9,6 +9,7 @@ import { savedCardIntentOptions } from '../_lib/wallet.js';
 import { cardProvider, createOnvoIntent } from '../_lib/onvo.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { isBelowCardMinimum } from '../../src/data/cardMinimum.js';
+import { getUsdRate } from '../_lib/exchangeRate.js';
 
 // Pays off an EXISTING pending_payment order (an auction win) — unlike
 // create-intent.js, there's no cart to resolve; the order already has the
@@ -29,7 +30,7 @@ export default async function handler(req, res) {
   const orderId = typeof body.orderId === 'string' ? body.orderId : '';
 
   const sql = getSql();
-  const order = await getOrderById(sql, orderId);
+  let order = await getOrderById(sql, orderId);
   if (!order || order.buyer_id !== userId) {
     return res.status(404).json({ error: 'Order not found' });
   }
@@ -39,13 +40,24 @@ export default async function handler(req, res) {
 
   if (await isSuspendedUser(sql, order.seller_id)) return res.status(409).json({ error: 'SELLER_UNAVAILABLE' });
 
-  if (isBelowCardMinimum(Number(order.amount) + Number(order.shipping_cost || 0), order.currency)) {
-    return res.status(409).json({ error: 'BELOW_CARD_MINIMUM' });
-  }
-
   const orderItem = await getItemById(sql, order.item_id);
   if (orderItem && !itemAcceptsMethod(orderItem, 'card')) {
     return res.status(409).json({ error: 'PAYMENT_METHOD_NOT_ACCEPTED' });
+  }
+
+  // A dollar order is charged in colones at the 3-day average rate, unless the
+  // buyer chose to pay it in dollars.
+  if (body.pay === 'usd') {
+    if (order.currency !== 'USD') return res.status(409).json({ error: 'USD_ONLY' });
+  } else if (order.currency === 'USD') {
+    const { rate } = await getUsdRate(sql);
+    if (!rate) return res.status(503).json({ error: 'RATE_UNAVAILABLE' });
+    order = await convertOrderToColones(sql, order, rate);
+    if (order.status !== ORDER_STATUS.PENDING_PAYMENT) return res.status(409).json({ error: 'NOT_PAYABLE' });
+  }
+
+  if (isBelowCardMinimum(Number(order.amount) + Number(order.shipping_cost || 0), order.currency)) {
+    return res.status(409).json({ error: 'BELOW_CARD_MINIMUM' });
   }
 
   const total = Number(order.amount) + Number(order.shipping_cost);

@@ -2,6 +2,7 @@ import { notifyEndedAuctionLosers } from './notify.js';
 import { releaseOverdueOrders } from './autoRelease.js';
 import { alertReleasesNeeded } from './adminAlerts.js';
 import { syncOnvoPayouts } from './payouts.js';
+import { getUsdRate } from './exchangeRate.js';
 
 // Work that falls due with time. The host's scheduled job runs only once a day
 // (api/cron/auction-results.js), so busy endpoints also run it, at most this
@@ -22,6 +23,12 @@ export async function runDueTasks(sql) {
     await alertReleasesNeeded(sql);
   } catch (err) {
     console.error('Release alerts failed:', err.message);
+    out.failed = true;
+  }
+  try {
+    await getUsdRate(sql); // keeps the exchange rate fresh even on a quiet day
+  } catch (err) {
+    console.error('Exchange rate refresh failed:', err.message);
     out.failed = true;
   }
   try {
