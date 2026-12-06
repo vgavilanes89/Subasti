@@ -2,6 +2,7 @@ import React from 'react';
 import { PLACEHOLDER_IMG, CRC, itemCurrency } from './Shared';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
 import { unavailableLabel } from '../lib/availability';
+import { titleWithBrand } from '../lib/itemTitle';
 import ShareButton from './ShareButton';
 import FitBadge, { useFit, fitCardClass } from './FitBadge';
 
@@ -15,7 +16,7 @@ const ProductCard = ({ it, onOpen, loc, onToggleFav, isFav }) => {
     return (
         <div className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group ${fitCardClass(found)}`}>
             <div className="relative">
-                <img src={it.image || PLACEHOLDER_IMG} alt={it.title} className="w-full h-48 object-cover rounded-t-lg cursor-pointer" onClick={() => onOpen?.(it.id)} />
+                <img src={it.image || PLACEHOLDER_IMG} alt={titleWithBrand(it, loc)} className="w-full h-48 object-cover rounded-t-lg cursor-pointer" onClick={() => onOpen?.(it.id)} />
                 {gone && <span className="card-gone">{gone}</span>}
                 <FitBadge item={it} loc={loc} className="absolute bottom-2 left-2" />
                 <ShareButton item={it} loc={loc} className={`absolute right-2 ${onToggleFav && isFav ? 'top-12' : 'top-2'}`} />
@@ -30,7 +31,7 @@ const ProductCard = ({ it, onOpen, loc, onToggleFav, isFav }) => {
             <div className="p-4 flex flex-col flex-grow">
                 <h3 className="text-sm text-gray-500 mb-1">{tCategory(it.category, loc)} {it.subCategory && <span className="text-gray-400">&gt; {tSubCategory(it.subCategory, loc)}</span>}</h3>
                 <div className="flex-grow">
-                    <h2 className="text-md font-bold text-gray-800 hover:text-purple-700 cursor-pointer" onClick={() => onOpen?.(it.id)}>{it.title}</h2>
+                    <h2 className="text-md font-bold text-gray-800 hover:text-purple-700 cursor-pointer" onClick={() => onOpen?.(it.id)}>{titleWithBrand(it, loc)}</h2>
                     <p className="text-xs text-gray-500 mt-1">{formatCondition(it.condition, loc, it.conditionDetail, it.usedCondition)}</p>
                 </div>
                 <div className="mt-4">

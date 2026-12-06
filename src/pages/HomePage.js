@@ -12,6 +12,7 @@ import { useGarage } from '../context/GarageContext';
 import { VEHICLE_CATEGORY, bestFit } from '../data/vehicles';
 import { tCategory, tSubCategory, formatCondition } from '../data/i18n';
 import { useCatalog } from '../lib/useCatalog';
+import { titleWithBrand } from '../lib/itemTitle';
 import EscrowPanel from '../components/EscrowPanel';
 import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
@@ -147,7 +148,7 @@ const HomePage = ({ loc, categories }) => {
   const ProductCard = ({ it }) => (
     <div className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group cursor-pointer ${fitCardClass(fitFor(it))}`} onClick={() => handleOpen(it.id)}>
       <div className="relative">
-        <img src={it.image || PLACEHOLDER_IMG} alt={it.title} className="w-full h-48 object-cover rounded-t-lg" />
+        <img src={it.image || PLACEHOLDER_IMG} alt={titleWithBrand(it, loc)} className="w-full h-48 object-cover rounded-t-lg" />
         
         {/* Type Badge */}
         {it.saleType === 'auc' ? (
@@ -170,7 +171,7 @@ const HomePage = ({ loc, categories }) => {
       <div className="p-4 flex flex-col flex-grow">
         <h3 className="text-sm text-gray-500 mb-1">{tCategory(it.category, loc)} {it.subCategory && <span className="text-gray-400">&gt; {tSubCategory(it.subCategory, loc)}</span>}</h3>
         <div className="flex-grow">
-          <h2 className="text-md font-bold text-gray-800 group-hover:text-purple-700 transition-colors">{it.title}</h2>
+          <h2 className="text-md font-bold text-gray-800 group-hover:text-purple-700 transition-colors">{titleWithBrand(it, loc)}</h2>
           <p className="text-xs text-gray-500 mt-1">{formatCondition(it.condition, loc, it.conditionDetail, it.usedCondition)}</p>
         </div>
         <div className="mt-4">

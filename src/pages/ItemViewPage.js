@@ -23,6 +23,7 @@ import BusinessBadge from '../components/BusinessBadge';
 import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle, summarize } from '../data/pageMeta';
+import { titleWithBrand } from '../lib/itemTitle';
 
 const ItemViewPage = ({ loc }) => {
     // 1. Get ID from URL and tools from Context
@@ -134,7 +135,7 @@ const ItemViewPage = ({ loc }) => {
         [item]
     );
 
-    usePageMeta(item ? { title: pageTitle(item.title), description: summarize(item.description) } : null);
+    usePageMeta(item ? { title: pageTitle(titleWithBrand(item, loc)), description: summarize(item.description) } : null);
 
     // 5. Handle "Not Found" case AFTER hooks
     if (!item) {
@@ -349,7 +350,7 @@ const ItemViewPage = ({ loc }) => {
                 {/* Image Gallery */}
                 <div className="md:col-span-3">
                     <div className="item-hero group">
-                        <img src={images[currentImageIndex]} alt={item.title} className="item-hero-img" />
+                        <img src={images[currentImageIndex]} alt={titleWithBrand(item, loc)} className="item-hero-img" />
                         {images.length > 1 && (
                             <div className="absolute top-1/2 w-full flex justify-between px-2 -translate-y-1/2">
                                 <button onClick={() => setCurrentImageIndex((currentImageIndex - 1 + images.length) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all">←</button>
@@ -369,7 +370,7 @@ const ItemViewPage = ({ loc }) => {
                     <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
                         <div className="flex justify-between items-start gap-2">
                             <div className="min-w-0">
-                                <h1 className="text-3xl font-bold text-gray-900">{item.title}</h1>
+                                <h1 className="text-3xl font-bold text-gray-900">{titleWithBrand(item, loc)}</h1>
                                 <p className="text-md text-gray-500 mt-1">{tCategory(item.category, loc)} {item.subCategory && <span>&gt; {tSubCategory(item.subCategory, loc)}</span>}</p>
                             </div>
                             <div className="flex items-center gap-1 flex-shrink-0">

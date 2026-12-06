@@ -56,7 +56,8 @@ export function toPublicItem(row, { includeReserve = false } = {}) {
 export function toCardItem(row) {
   // eslint-disable-next-line no-unused-vars
   const { description, images, attributes, ...card } = toPublicItem(row);
-  return card;
+  // The brand is shown in front of the title, so the card carries that one detail.
+  return { ...card, brand: typeof attributes?.brand === 'string' ? attributes.brand : '' };
 }
 
 // Category-specific extra details (brand, model, size, etc. — see

@@ -43,6 +43,7 @@ test('a card has what a card shows and nothing more, and never a reserve', async
   assert.equal(card.title, 'Card shape check');
   for (const key of ['description', 'images', 'attributes', 'reservePrice']) assert.equal(key in card, false, key);
   for (const key of ['id', 'image', 'currentBid', 'endAt', 'saleType', 'sellerId', 'quantity', 'shippingCost']) assert.ok(key in card, key);
+  assert.equal(card.brand, '', 'no brand, nothing to put in front of the title');
 });
 
 test('only what can be bought or bid on is browsable', async () => {
@@ -164,4 +165,15 @@ test('the admin list is for admins, searchable, and carries the totals', async (
   assert.deepEqual(found.items.map((i) => i.title), ['Admin list apple']);
   assert.equal((await call('admin/items', { as: admin, query: { q: a.id } })).body.items.length, 1, 'by id');
   assert.ok('description' in found.items[0], 'the full listing, for editing');
+});
+
+test('a card carries the brand, and only the brand, of the extra details', async () => {
+  const seller = await makeUser();
+  const item = await makeAuction(seller, {
+    title: 'Galaxy S24 128GB', category: 'Electrónicos', subCategory: 'Celulares', attributes: { brand: 'samsung', model: 'S24' },
+  });
+  const res = await call('items/list', { query: { seller: seller.id } });
+  const card = res.body.items.find((i) => i.id === item.id);
+  assert.equal(card.brand, 'samsung');
+  assert.equal('attributes' in card, false);
 });
