@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { convertedOrderNote } from '../lib/useUsdRate';
 import { PLACEHOLDER_IMG, formatMoney, StatCard, ProfilePageItemList, CountdownTimer } from './Shared';
 import { useMessages } from '../context/MessagesContext';
 import { displayName } from '../data/business';
@@ -146,6 +147,7 @@ const BuyerOrderCard = ({
                             </span>
                         )}
                     </p>
+                    {convertedOrderNote(order, loc) && <p className="text-xs text-gray-500">{convertedOrderNote(order, loc)}</p>}
                     {order.trackingNumber && (
                         <p className="text-xs text-gray-600 mt-1">
                             {L.tracking}: <span className="font-mono font-semibold">{order.trackingNumber}</span>

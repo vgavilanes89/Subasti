@@ -9,6 +9,7 @@ import {
     StatCard,
 } from './Shared';
 import { saleTypeBadge } from '../data/i18n';
+import { convertedOrderNote } from '../lib/useUsdRate';
 import { displayName } from '../data/business';
 import * as sellerApi from '../api/seller';
 import { useMessages } from '../context/MessagesContext';
@@ -498,6 +499,7 @@ const SellerDashboard = ({ user, users, items, loc }) => {
                                                 </span>
                                             )}
                                         </p>
+                                        {convertedOrderNote(order, loc) && <p className="text-xs text-gray-500">{convertedOrderNote(order, loc)}</p>}
                                     </div>
                                 </div>
                                 <div className="seller-order-actions">

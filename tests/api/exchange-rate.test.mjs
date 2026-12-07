@@ -130,6 +130,8 @@ test('a SINPE checkout converts too, and keeps what was listed', async () => {
   assert.equal(res.body[0].exchangeRate, RATE);
   const info = await call('orders/sinpe', { as: buyer, body: { action: 'prepare', reference: res.body[0].paymentReference } });
   assert.deepEqual(info.body.totals, { CRC: 50 * RATE }, 'one total, in colones');
+  assert.equal(info.body.exchangeRate, RATE, 'the payment instructions say which rate was used');
+  assert.equal(info.body.listedTotal, 50);
 });
 
 test('with no usable rate a dollar item cannot be converted, but can still be paid in dollars', async () => {

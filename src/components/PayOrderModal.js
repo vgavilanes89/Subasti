@@ -11,7 +11,7 @@ import { PAYMENT_METHODS } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
 import { toColones } from '../data/pricing';
-import { useUsdRate, formatRate } from '../lib/useUsdRate';
+import { useUsdRate, formatRate, convertedOrderNote } from '../lib/useUsdRate';
 
 // Why the server wouldn't start a card payment.
 const intentError = async (res) => new Error((await res.json().catch(() => ({}))).error || 'CREATE_INTENT_FAILED');
@@ -286,6 +286,7 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                 ) : (
                     <p className="text-xl font-bold text-gray-800 mb-4">{L.total}: {formatMoney(total, loc, shownCurrency)}</p>
                 )}
+                {convertedOrderNote(order, loc) && <p className="text-xs text-gray-500 mb-4 -mt-2">{convertedOrderNote(order, loc)}</p>}
                 {listedInDollars && (
                     <div className="space-y-2 mb-4">
                         {payIn === null && <p className="text-sm font-semibold text-gray-700">{L.chooseCurrency}</p>}

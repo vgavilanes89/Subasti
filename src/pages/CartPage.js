@@ -32,6 +32,7 @@ const CartPage = ({ loc }) => {
         escrowNote: 'Subasti holds your payment in escrow until you receive the item and confirm satisfaction.',
         payInDollars: 'Pay this item in dollars (separate checkout, card only)',
         listedAt: 'listed at',
+        perDollar: 'per US$1',
         rateNote: (value) => `Prices in dollars are charged in colones at ${value} per US$1, the average of the last 3 days of the official reference rate.`,
         noRate: 'The exchange rate is not available right now, so dollar-priced items cannot be charged in colones yet. You can still pay them in dollars by card.',
         inColones: 'Pay in colones',
@@ -55,6 +56,7 @@ const CartPage = ({ loc }) => {
         escrowNote: 'Subasti retiene su pago en depósito hasta que reciba el artículo y confirme conformidad.',
         payInDollars: 'Pagar este artículo en dólares (compra aparte, solo tarjeta)',
         listedAt: 'publicado en',
+        perDollar: 'por US$1',
         rateNote: (value) => `Los precios en dólares se cobran en colones a ${value} por US$1, el promedio de los últimos 3 días del tipo de cambio de referencia oficial.`,
         noRate: 'El tipo de cambio no está disponible por ahora, así que los artículos en dólares aún no se pueden cobrar en colones. Aún puedes pagarlos en dólares con tarjeta.',
         inColones: 'Pagar en colones',
@@ -135,7 +137,7 @@ const CartPage = ({ loc }) => {
                             <div className="text-right w-24 ml-auto">
                                 <p className="font-bold">{CRC(unit * item.qty, loc, currency)}</p>
                                 {item.qty > 1 && <p className="text-sm text-gray-500">{CRC(unit, loc, currency)} {L.each}</p>}
-                                {converted && <p className="text-xs text-gray-400">{L.listedAt} {CRC(unitPrice * item.qty, loc, 'USD')}</p>}
+                                {converted && <p className="text-xs text-gray-400">{L.listedAt} {CRC(unitPrice * item.qty, loc, 'USD')}{rate ? ` · ${formatRate(rate, loc)} ${L.perDollar}` : ''}</p>}
                             </div>
                         </div>
                     ))}

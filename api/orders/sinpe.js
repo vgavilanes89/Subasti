@@ -25,10 +25,15 @@ const summarize = (orders, number) => {
   for (const o of orders) {
     totals[o.currency] = (totals[o.currency] || 0) + Number(o.amount) + Number(o.shipping_cost);
   }
+  // The rate the dollar listings were converted at, so the buyer can see it.
+  const converted = orders.filter((o) => o.listed_currency === 'USD' && o.exchange_rate);
+  const listedTotal = converted.reduce((sum, o) => sum + Number(o.listed_amount) + Number(o.listed_shipping || 0), 0);
   return {
     reference: orders[0].payment_reference,
     number,
     totals,
+    exchangeRate: converted.length ? Number(converted[0].exchange_rate) : null,
+    listedTotal: converted.length ? listedTotal : null,
     reported: orders.every((o) => o.payment_reported_at),
     orderIds: orders.map((o) => o.id),
   };

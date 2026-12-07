@@ -124,6 +124,7 @@ const CheckoutPage = ({ loc }) => {
         acceptsLabel: 'Accepts',
         rateUnavailable: 'The exchange rate is not available right now, so dollar-priced items cannot be charged in colones. Try again in a little while, or choose to pay them in dollars by card from your cart.',
         rateLoading: 'Loading the exchange rate…',
+        perDollar: 'per US$1',
         rateNote: (value) => `Prices in dollars are charged in colones at ${value} per US$1, the average of the last 3 days of the official reference rate.`,
         usdNote: 'These items are paid in dollars, by card only, as a separate order.',
         groupColones: 'Pay in colones',
@@ -183,6 +184,7 @@ const CheckoutPage = ({ loc }) => {
         acceptsLabel: 'Acepta',
         rateUnavailable: 'El tipo de cambio no está disponible por ahora, así que los artículos en dólares no se pueden cobrar en colones. Intenta de nuevo en un rato, o elige pagarlos en dólares con tarjeta desde tu carrito.',
         rateLoading: 'Cargando el tipo de cambio…',
+        perDollar: 'por US$1',
         rateNote: (value) => `Los precios en dólares se cobran en colones a ${value} por US$1, el promedio de los últimos 3 días del tipo de cambio de referencia oficial.`,
         usdNote: 'Estos artículos se pagan en dólares, solo con tarjeta, como un pedido aparte.',
         groupColones: 'Pagar en colones',
@@ -862,7 +864,7 @@ const CheckoutFormBody = (props) => {
                                         <img src={item.image} className="w-12 h-12 flex-shrink-0 object-cover rounded-md mr-3" alt={item.title}/>
                                         <span>
                                             {item.title} <span className="text-gray-500">x{item.qty}</span>
-                                            {item.listedUnit && <span className="block text-xs text-gray-400">{L.listedAt} {CRC(item.listedUnit, loc, 'USD')}</span>}
+                                            {item.listedUnit && <span className="block text-xs text-gray-400">{L.listedAt} {CRC(item.listedUnit, loc, 'USD')}{rate ? ` · ${formatRate(rate, loc)} ${L.perDollar}` : ''}</span>}
                                         </span>
                                     </div>
                                     <span className="font-semibold">{CRC((item.buyNowPrice || item.price) * item.qty, loc, itemCurrency(item))}</span>
