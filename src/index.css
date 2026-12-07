@@ -1119,6 +1119,19 @@ code {
   margin-bottom: 0.5rem;
 }
 
+/* On phones the long badge wraps onto two lines: a capsule shape looks broken
+   then, so it becomes a left-aligned label that fills the panel. */
+@media (max-width: 640px) {
+  .escrow-panel--compact .escrow-panel-badge {
+    display: block;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.3;
+    text-align: left;
+    margin-bottom: 0.625rem;
+  }
+}
+
 .escrow-panel-compact-text {
   margin: 0;
   font-size: 0.8125rem;
