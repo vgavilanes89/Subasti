@@ -126,7 +126,6 @@ const CheckoutPage = ({ loc }) => {
         rateUnavailable: 'The exchange rate is not available right now, so dollar-priced items cannot be charged in colones. Try again in a little while, or choose to pay them in dollars by card from your cart.',
         rateLoading: 'Loading the exchange rate…',
         perDollar: 'per US$1',
-        rateNote: (value) => `Prices in dollars are charged in colones at ${value} per US$1, the average of the last 3 days of the official reference rate.`,
         usdNote: 'These items are paid in dollars, by card only, as a separate order.',
         groupColones: 'Pay in colones',
         groupDollars: 'Pay in dollars (card)',
@@ -186,7 +185,6 @@ const CheckoutPage = ({ loc }) => {
         rateUnavailable: 'El tipo de cambio no está disponible por ahora, así que los artículos en dólares no se pueden cobrar en colones. Intenta de nuevo en un rato, o elige pagarlos en dólares con tarjeta desde tu carrito.',
         rateLoading: 'Cargando el tipo de cambio…',
         perDollar: 'por US$1',
-        rateNote: (value) => `Los precios en dólares se cobran en colones a ${value} por US$1, el promedio de los últimos 3 días del tipo de cambio de referencia oficial.`,
         usdNote: 'Estos artículos se pagan en dólares, solo con tarjeta, como un pedido aparte.',
         groupColones: 'Pagar en colones',
         groupDollars: 'Pagar en dólares (tarjeta)',
@@ -616,7 +614,10 @@ const CheckoutFormBody = (props) => {
 
     return (
         <div>
-            <h1 className="text-3xl font-bold text-gray-800 mb-6">{L.title}</h1>
+            <h1 className="text-3xl font-bold text-gray-800 mb-4">{L.title}</h1>
+            {mode === 'crc' && rate && cartWithDetails.some(i => i.listedUnit) && (
+                <ConversionWhy banner loc={loc} rate={rate} canPayUsd={false} className="mb-6" />
+            )}
             <EscrowPanel loc={loc} />
             <p className="text-sm text-gray-600 mb-6 -mt-2">{L.escrowNote}</p>
             {usdGroup.length > 0 && colonesGroup.length > 0 && (
@@ -633,12 +634,6 @@ const CheckoutFormBody = (props) => {
                 </div>
             )}
             {mode === 'usd' && <p className="text-sm text-gray-600 mb-4">{L.usdNote}</p>}
-            {mode === 'crc' && rate && cartWithDetails.some(i => i.listedUnit) && (
-                <div className="mb-4">
-                    <p className="text-sm text-gray-600">{L.rateNote(formatRate(rate, loc))}</p>
-                    <ConversionWhy loc={loc} rate={rate} canPayUsd={false} className="mt-1" />
-                </div>
-            )}
             <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-6">
                     {/* Delivery Method */}

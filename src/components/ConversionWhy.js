@@ -21,8 +21,22 @@ const TEXT = {
     },
 };
 
-const ConversionWhy = ({ loc, rate, canPayUsd = true, className = '' }) => {
+const ConversionWhy = ({ loc, rate, canPayUsd = true, banner = false, className = '' }) => {
     const L = TEXT[loc === 'en' ? 'en' : 'es'];
+    // Banner: always visible, for the top of a page, next to the title.
+    if (banner) {
+        return (
+            <div className={`bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-gray-700 ${className}`}>
+                <p className="font-semibold text-blue-900 mb-1">{L.summary}</p>
+                <p>
+                    {L.why}
+                    {rate ? ` ${L.rate(formatRate(rate, loc))}` : ''}
+                    {` ${L.locked}`}
+                    {canPayUsd ? ` ${L.usd}` : ''}
+                </p>
+            </div>
+        );
+    }
     return (
         <details className={`text-xs text-gray-600 ${className}`}>
             <summary className="cursor-pointer font-semibold text-purple-700">{L.summary}</summary>

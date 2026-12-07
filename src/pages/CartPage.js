@@ -113,7 +113,10 @@ const CartPage = ({ loc }) => {
 
     return (
         <div>
-            <h1 className="text-3xl font-bold text-gray-800 mb-6">{L.title}</h1>
+            <h1 className="text-3xl font-bold text-gray-800 mb-4">{L.title}</h1>
+            {rate && shownLines.some(line => line.converted) && (
+                <ConversionWhy banner loc={loc} rate={rate} canPayUsd={shownLines.some(line => line.canPayUsd)} className="mb-6" />
+            )}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 bg-white p-6 rounded-lg shadow-md border space-y-4">
                     {shownLines.map(({ item, unitPrice, unit, currency, converted, canPayUsd, chosenUsd }) => (
@@ -176,12 +179,7 @@ const CartPage = ({ loc }) => {
                                 </div>
                             )}
                         </div>
-                        {rate && shownLines.some(line => line.converted) && (
-                            <>
-                                <p className="text-xs text-gray-500 mt-3">{L.rateNote(formatRate(rate, loc))}</p>
-                                <ConversionWhy loc={loc} rate={rate} canPayUsd={shownLines.some(line => line.canPayUsd)} className="mt-2" />
-                            </>
-                        )}
+                        {rate && shownLines.some(line => line.converted) && <p className="text-xs text-gray-500 mt-3">{L.rateNote(formatRate(rate, loc))}</p>}
                         {needsRateButMissing && <p className="text-xs text-red-600 mt-3">{L.noRate}</p>}
                         <p className="text-xs text-gray-500 mt-4">{L.escrowNote}</p>
                         <button onClick={() => navigate('/checkout')} className="mt-4 w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors">
