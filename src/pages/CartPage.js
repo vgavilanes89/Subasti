@@ -7,6 +7,7 @@ import { tCategory } from '../data/i18n';
 import { itemAcceptsMethod } from '../data/paymentMethods';
 import { toColones } from '../data/pricing';
 import { useUsdRate, formatRate } from '../lib/useUsdRate';
+import ConversionWhy from '../components/ConversionWhy';
 
 const CartPage = ({ loc }) => {
     const { cart, cartLoading, updateQuantity, removeFromCart, setPayUsd } = useCart();
@@ -175,7 +176,12 @@ const CartPage = ({ loc }) => {
                                 </div>
                             )}
                         </div>
-                        {rate && shownLines.some(line => line.converted) && <p className="text-xs text-gray-500 mt-3">{L.rateNote(formatRate(rate, loc))}</p>}
+                        {rate && shownLines.some(line => line.converted) && (
+                            <>
+                                <p className="text-xs text-gray-500 mt-3">{L.rateNote(formatRate(rate, loc))}</p>
+                                <ConversionWhy loc={loc} rate={rate} canPayUsd={shownLines.some(line => line.canPayUsd)} className="mt-2" />
+                            </>
+                        )}
                         {needsRateButMissing && <p className="text-xs text-red-600 mt-3">{L.noRate}</p>}
                         <p className="text-xs text-gray-500 mt-4">{L.escrowNote}</p>
                         <button onClick={() => navigate('/checkout')} className="mt-4 w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors">

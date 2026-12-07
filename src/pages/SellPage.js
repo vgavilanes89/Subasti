@@ -196,6 +196,7 @@ const SellPage = ({ loc, categories }) => {
         colones: 'Colones (₡ CRC)',
         dollars: 'US Dollars ($ USD)',
         pricingNote: 'All prices for this listing use the selected currency.',
+        dollarsNote: 'Buyers are normally charged in colones: a dollar price is converted at the average of the last 3 days of the official reference rate, and your payout is based on that colones amount. A buyer who prefers can pay in dollars, by card only.',
         itemDetails: 'Item Details',
         editTitle: 'Edit Your Listing',
         save: 'Save Changes',
@@ -265,6 +266,7 @@ const SellPage = ({ loc, categories }) => {
         colones: 'Colones (₡ CRC)',
         dollars: 'Dólares ($ USD)',
         pricingNote: 'Todos los precios de esta publicación usarán la moneda seleccionada.',
+        dollarsNote: 'A los compradores normalmente se les cobra en colones: un precio en dólares se convierte con el promedio de los últimos 3 días del tipo de cambio de referencia oficial, y tu pago se calcula sobre ese monto en colones. Un comprador que lo prefiera puede pagar en dólares, solo con tarjeta.',
         itemDetails: 'Detalles del Artículo',
         editTitle: 'Editar Publicación',
         save: 'Guardar Cambios',
@@ -643,6 +645,7 @@ const SellPage = ({ loc, categories }) => {
                                 <option value="USD">{L.dollars}</option>
                             </select>
                         </FormField>
+                        {formData.currency === 'USD' && <p className="text-sm text-gray-600 bg-blue-50 border border-blue-100 rounded-lg p-3">{L.dollarsNote}</p>}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <FormField label={formData.saleType === 'auc' ? L.startBid : L.price}>
                                 <div className="relative">

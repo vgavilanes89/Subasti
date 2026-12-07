@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatMoneyTotals } from './Shared';
 import { convertedOrderNote } from '../lib/useUsdRate';
+import ConversionWhy from './ConversionWhy';
 import { getSinpeInstructions, reportSinpePayment } from '../api/orders';
 import { formatSinpePhone } from '../lib/walletFormat';
 
@@ -121,7 +122,10 @@ const SinpePaymentPanel = ({ loc, target, defaultPhone = '', savedNumbers = [], 
             <div className="bg-gray-50 p-4 rounded-lg space-y-3 text-sm">
                 <p className="text-gray-700">{L.step1} <strong className="text-lg">{total}</strong> {L.step1b}</p>
                 {info.exchangeRate && (
-                    <p className="text-xs text-gray-500">{convertedOrderNote({ listedCurrency: 'USD', listedAmount: info.listedTotal, exchangeRate: info.exchangeRate }, loc)}</p>
+                    <>
+                        <p className="text-xs text-gray-500">{convertedOrderNote({ listedCurrency: 'USD', listedAmount: info.listedTotal, exchangeRate: info.exchangeRate }, loc)}</p>
+                        <ConversionWhy loc={loc} canPayUsd={false} />
+                    </>
                 )}
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-2xl font-bold text-gray-800 font-mono">{formatSinpePhone(info.number)}</span>

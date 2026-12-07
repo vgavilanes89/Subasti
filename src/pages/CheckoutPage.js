@@ -18,6 +18,7 @@ import OnvoCardForm from '../components/OnvoCardForm';
 import { commonPaymentMethods, acceptedMethods, paymentMethodLabel, itemAcceptsMethod } from '../data/paymentMethods';
 import { toColones } from '../data/pricing';
 import { useUsdRate, formatRate } from '../lib/useUsdRate';
+import ConversionWhy from '../components/ConversionWhy';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
 
@@ -633,7 +634,10 @@ const CheckoutFormBody = (props) => {
             )}
             {mode === 'usd' && <p className="text-sm text-gray-600 mb-4">{L.usdNote}</p>}
             {mode === 'crc' && rate && cartWithDetails.some(i => i.listedUnit) && (
-                <p className="text-sm text-gray-600 mb-4">{L.rateNote(formatRate(rate, loc))}</p>
+                <div className="mb-4">
+                    <p className="text-sm text-gray-600">{L.rateNote(formatRate(rate, loc))}</p>
+                    <ConversionWhy loc={loc} rate={rate} canPayUsd={false} className="mt-1" />
+                </div>
             )}
             <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2 space-y-6">

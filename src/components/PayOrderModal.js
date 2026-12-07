@@ -5,6 +5,7 @@ import { useCardConfig } from '../lib/cardProvider';
 import OnvoCardForm from './OnvoCardForm';
 import { formatMoney } from './Shared';
 import SinpePaymentPanel from './SinpePaymentPanel';
+import ConversionWhy from './ConversionWhy';
 import * as walletApi from '../api/wallet';
 import { cardBrandName } from '../lib/walletFormat';
 import { PAYMENT_METHODS } from '../data/paymentMethods';
@@ -286,7 +287,12 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                 ) : (
                     <p className="text-xl font-bold text-gray-800 mb-4">{L.total}: {formatMoney(total, loc, shownCurrency)}</p>
                 )}
-                {convertedOrderNote(order, loc) && <p className="text-xs text-gray-500 mb-4 -mt-2">{convertedOrderNote(order, loc)}</p>}
+                {convertedOrderNote(order, loc) && (
+                    <div className="mb-4 -mt-2 space-y-1">
+                        <p className="text-xs text-gray-500">{convertedOrderNote(order, loc)}</p>
+                        <ConversionWhy loc={loc} canPayUsd={false} />
+                    </div>
+                )}
                 {listedInDollars && (
                     <div className="space-y-2 mb-4">
                         {payIn === null && <p className="text-sm font-semibold text-gray-700">{L.chooseCurrency}</p>}
@@ -311,6 +317,7 @@ const PayOrderModal = ({ order, loc, onClose, onPaid, onReported, methods: accep
                         )}
                         {payIn === null && usdRate !== undefined && !rate && <p className="text-xs text-red-600">{L.noRate}</p>}
                         {payIn === null && rate && <p className="text-xs text-gray-500">{L.rateFixed}</p>}
+                        <ConversionWhy loc={loc} rate={rate} canPayUsd={cardAccepted} />
                     </div>
                 )}
                 {payIn !== null && belowCardMinimum && <p className="text-sm text-amber-700 mb-3">{cardMinimumText(shownCurrency, loc)}</p>}

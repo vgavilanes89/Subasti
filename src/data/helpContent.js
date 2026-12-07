@@ -186,7 +186,7 @@ export const HELP_TOPICS = [
                     T('Log in and click Sell. You will add:', 'Inicia sesión y haz clic en Vender. Agregarás:'),
                     { list: [
                         T('3 to 5 photos, a title and a description, plus details for the category.', 'De 3 a 5 fotos, un título y una descripción, además de detalles de la categoría.'),
-                        T('A price in colones or dollars, as a fixed price or an auction (starting bid, optional reserve, optional Buy Now, duration).', 'Un precio en colones o dólares, a precio fijo o como subasta (puja inicial, reserva opcional, Compra Inmediata opcional, duración).'),
+                        T('A price in colones or dollars (buyers are normally charged in colones, converted at the 3-day average rate), as a fixed price or an auction (starting bid, optional reserve, optional Buy Now, duration).', 'Un precio en colones o dólares (a los compradores normalmente se les cobra en colones, convertido al promedio de 3 días), a precio fijo o como subasta (puja inicial, reserva opcional, Compra Inmediata opcional, duración).'),
                         T('Shipping, local pickup or both.', 'Envío, recogida local o ambos.'),
                         T('Which payment methods you accept (at least one).', 'Qué métodos de pago aceptas (al menos uno).'),
                     ] },
@@ -293,12 +293,19 @@ export const HELP_TOPICS = [
             },
             {
                 id: 'pay-currency',
-                q: T('Colones or dollars?', '¿Colones o dólares?'),
+                q: T('Colones or dollars? Why was my dollar price converted?', '¿Colones o dólares? ¿Por qué se convirtió mi precio en dólares?'),
                 a: [
-                    T('Each listing is priced in colones (₡) or dollars ($) by the seller, and checkout shows totals in that currency. A card payment covers one currency per order, so if your cart mixes both, buy them separately.',
-                      'Cada publicación tiene precio en colones (₡) o dólares ($) según el vendedor, y el pago muestra los totales en esa moneda. Un pago con tarjeta cubre una moneda por pedido, así que si tu carrito mezcla ambas, cómpralas por separado.'),
+                    T('Each seller lists in colones (₡) or dollars ($). Subasti collects payments in colones, by SINPE Móvil or card, so at checkout a price listed in dollars is converted to colones.',
+                      'Cada vendedor publica en colones (₡) o dólares ($). Subasti cobra en colones, por SINPE Móvil o tarjeta, así que al pagar un precio publicado en dólares se convierte a colones.'),
+                    T('The rate is the average of the last 3 days of the official reference rate (the midpoint of buy and sell), so the amount does not jump with the rate of a single day. The rate and the original dollar price are shown in your cart, at checkout and on your order, and the rate is locked in for your order when you place it or start paying.',
+                      'El tipo de cambio es el promedio de los últimos 3 días del tipo de cambio de referencia oficial (el punto medio entre compra y venta), para que el monto no cambie bruscamente con el tipo de cambio de un solo día. El tipo de cambio y el precio original en dólares se muestran en tu carrito, al pagar y en tu pedido, y el tipo de cambio queda fijo para tu pedido cuando lo haces o empiezas a pagar.'),
+                    T('Prefer to pay in dollars? In your cart tick "Pay this item in dollars" and it becomes a separate checkout, by card only, with no conversion. Auction wins can also be paid in dollars from the payment window. Sellers are paid based on what the buyer was charged, in colones or in dollars.',
+                      '¿Prefieres pagar en dólares? En tu carrito marca "Pagar este artículo en dólares" y se convierte en una compra aparte, solo con tarjeta, sin conversión. Las subastas ganadas también se pueden pagar en dólares desde la ventana de pago. A los vendedores se les paga según lo que se le cobró al comprador, en colones o en dólares.'),
+                    T('A card payment covers one currency per order, so dollars and colones are always separate checkouts.',
+                      'Un pago con tarjeta cubre una moneda por pedido, así que los dólares y los colones siempre son compras separadas.'),
                 ],
-                kw: T('crc usd currency colones dollars', 'colones dolares moneda'),
+                links: [{ to: '/cart', label: T('My cart', 'Mi carrito') }],
+                kw: T('crc usd currency colones dollars exchange rate conversion average convert', 'colones dolares moneda tipo de cambio conversion promedio convertir'),
             },
             {
                 id: 'pay-missing',

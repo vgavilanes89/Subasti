@@ -24,6 +24,9 @@ import NotFoundPage from './NotFoundPage';
 import { usePageMeta } from '../lib/usePageMeta';
 import { pageTitle, summarize } from '../data/pageMeta';
 import { titleWithBrand } from '../lib/itemTitle';
+import { useUsdRate, formatRate } from '../lib/useUsdRate';
+import { toColones } from '../data/pricing';
+import ConversionWhy from '../components/ConversionWhy';
 
 const ItemViewPage = ({ loc }) => {
     // 1. Get ID from URL and tools from Context
@@ -44,6 +47,7 @@ const ItemViewPage = ({ loc }) => {
     // whole listing, which is asked for below.
     const found = items.find(i => i.id === id);
     const item = found && Array.isArray(found.images) ? found : undefined;
+    const usdRate = useUsdRate();
     const [problem, setProblem] = useState(null);
     const seller = item ? users[item.sellerId] : null;
 
@@ -161,6 +165,8 @@ const ItemViewPage = ({ loc }) => {
         bids: 'Bids', 
         acceptedPayments: 'Accepted payment methods',
         quantity: 'Quantity', 
+        approxColones: 'Charged at checkout in colones:',
+        perDollar: 'per US$1',
         shipping: 'Shipping Options', 
         ship: 'Available for shipping', 
         localPickup: 'Local pickup', 
@@ -214,6 +220,8 @@ const ItemViewPage = ({ loc }) => {
         bids: 'Ofertas', 
         acceptedPayments: 'Métodos de pago aceptados',
         quantity: 'Cantidad', 
+        approxColones: 'Se cobra en colones al pagar:',
+        perDollar: 'por US$1',
         shipping: 'Opciones de Envío', 
         ship: 'Disponible para envío', 
         localPickup: 'Recogida local', 
@@ -439,6 +447,14 @@ const ItemViewPage = ({ loc }) => {
                                 <div>
                                     <p className="text-sm text-gray-500">{L.price}</p>
                                     <p className="text-4xl font-extrabold text-gray-900">{CRC(item.price * selectedQuantity, loc, currency)}</p>
+                                    {currency === 'USD' && !isOwn && (
+                                        <div className="mt-2 space-y-1">
+                                            {usdRate && usdRate.rate && (
+                                                <p className="text-sm text-gray-600">{L.approxColones} {CRC(toColones(item.price, usdRate.rate) * selectedQuantity, loc, 'CRC')} ({formatRate(usdRate.rate, loc)} {L.perDollar})</p>
+                                            )}
+                                            <ConversionWhy loc={loc} rate={usdRate && usdRate.rate} />
+                                        </div>
+                                    )}
                                     {item.quantity > 1 && !isOwn && (
                                         <div className="mt-4 flex items-center gap-2">
                                             <button onClick={() => setSelectedQuantity(q => Math.max(1, q - 1))} className="w-10 h-10 border rounded-md font-bold">-</button>

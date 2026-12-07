@@ -20,7 +20,7 @@ const TermsPage = ({ loc }) => {
         listings: 'Listings & accuracy',
         listingsText: 'Sellers must describe items honestly with accurate photos and condition details. Buyers must pay agreed amounts on time. Subasti may remove listings that violate policies or applicable Costa Rican law.',
         fees: 'Fees',
-        feesText: 'Listing and transaction fees, if any, will be disclosed before you publish or purchase. Prices may be listed in colones (CRC) or US dollars (USD) at the seller\'s choice.',
+        feesText: 'Listing and transaction fees, if any, will be disclosed before you publish or purchase. Prices may be listed in colones (CRC) or US dollars (USD) at the seller\'s choice. Payments are collected in colones: a price listed in dollars is converted at the average of the last 3 days of the official reference rate, shown at checkout and on the order, unless the buyer chooses to pay in dollars by card.',
         liability: 'Limitation of Liability',
         liabilityText: 'Subasti facilitates secure transactions but is not the seller of listed goods. We are provided "as is" and are not liable for indirect damages arising from use of the platform, within limits permitted by Costa Rican law.',
     } : {
@@ -41,7 +41,7 @@ const TermsPage = ({ loc }) => {
         listings: 'Publicaciones y exactitud',
         listingsText: 'Los vendedores deben describir artículos con honestidad, fotos y condición precisas. Los compradores deben pagar a tiempo. Subasti puede retirar publicaciones que violen políticas o la ley costarricense.',
         fees: 'Tarifas',
-        feesText: 'Las tarifas de publicación o transacción, si las hubiera, se informarán antes de publicar o comprar. Los precios pueden listarse en colones (CRC) o dólares (USD) a elección del vendedor.',
+        feesText: 'Las tarifas de publicación o transacción, si las hubiera, se informarán antes de publicar o comprar. Los precios pueden listarse en colones (CRC) o dólares (USD) a elección del vendedor. Los pagos se cobran en colones: un precio publicado en dólares se convierte con el promedio de los últimos 3 días del tipo de cambio de referencia oficial, que se muestra al pagar y en el pedido, salvo que el comprador elija pagar en dólares con tarjeta.',
         liability: 'Limitación de Responsabilidad',
         liabilityText: 'Subasti facilita transacciones seguras pero no es el vendedor de los bienes publicados. Se ofrece "tal cual" y no somos responsables por daños indirectos derivados del uso de la plataforma, dentro de los límites permitidos por la ley costarricense.',
     };
