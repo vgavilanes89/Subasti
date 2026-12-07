@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { CRC } from './Shared';
 import Avatar from './Avatar';
+import { useAuth } from '../context/AuthContext';
+import { can } from '../data/staffRoles';
 
 const money = (amount, currency, loc) => CRC(amount, loc, currency);
 
@@ -22,6 +24,9 @@ const EMPTY_FORM = {
 };
 
 const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
+    const { user: me } = useAuth();
+    // Staff accounts are changed from the Staff tab, by those who manage staff.
+    const mayEdit = (profile) => can(me, 'users_manage') && (!profile || !profile.isAdmin || can(me, 'staff'));
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -185,7 +190,7 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
                         <h2 className="text-2xl font-bold text-gray-800">
                             {loading ? L.loading : data?.profile.profileName}
                         </h2>
-                        {data?.profile.avatarUrl && !loading && (
+                        {data?.profile.avatarUrl && !loading && mayEdit(data.profile) && (
                             <button type="button" onClick={handleRemoveAvatar} className="text-sm font-medium text-red-600 hover:underline">{L.removePhoto}</button>
                         )}
                     </div>
@@ -201,9 +206,11 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
                             <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
                                 <div className="flex flex-wrap justify-between items-center gap-2">
                                     <h3 className="font-bold text-gray-800">{L.business}: {data.business.name} ({data.business.status === 'active' ? L.businessActive : L.businessRemoved})</h3>
-                                    <button type="button" disabled={businessBusy} onClick={() => handleBusiness(data.business.status !== 'active')} className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60">
-                                        {data.business.status === 'active' ? L.removeBusiness : L.restoreBusiness}
-                                    </button>
+                                    {mayEdit(data.profile) && (
+                                        <button type="button" disabled={businessBusy} onClick={() => handleBusiness(data.business.status !== 'active')} className="text-sm font-medium text-red-600 hover:underline disabled:opacity-60">
+                                            {data.business.status === 'active' ? L.removeBusiness : L.restoreBusiness}
+                                        </button>
+                                    )}
                                 </div>
                                 <p className="text-sm text-gray-600 mt-1">{L.registeredAs}: {data.business.legalName} · {data.business.cedulaJuridica}</p>
                             </div>
@@ -211,7 +218,7 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
                         <div className="bg-gray-50 p-4 rounded-lg border">
                             <div className="flex justify-between items-center mb-3">
                                 <h3 className="text-lg font-bold">{L.profile}</h3>
-                                {!editing ? (
+                                {!mayEdit(data.profile) ? null : !editing ? (
                                     <button type="button" onClick={() => setEditing(true)} className="text-sm font-semibold text-purple-600 hover:underline">{L.edit}</button>
                                 ) : (
                                     <button type="button" onClick={() => { setEditing(false); setSaveError(''); }} className="text-sm font-semibold text-gray-500 hover:underline">{L.cancel}</button>

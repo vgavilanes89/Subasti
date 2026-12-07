@@ -1,14 +1,26 @@
 import React, { useState } from 'react';
 import PasswordInput from './PasswordInput';
+import StaffRolePicker from './StaffRolePicker';
+import { useAuth } from '../context/AuthContext';
+import { can, roleByKey, permissionsOf } from '../data/staffRoles';
 
 const EMPTY_FORM = {
     profileName: '', realName: '', email: '', cedula: '',
     countryCode: '+506', phone: '', province: '', city: '',
-    password: '', isAdmin: false,
+    password: '',
 };
 
-const AdminCreateUserModal = ({ loc, onClose, onCreated }) => {
+// `staffMode`: creating an account for someone who works for Subasti (a hire),
+// so a role is required.
+const AdminCreateUserModal = ({ loc, onClose, onCreated, staffMode = false }) => {
+    const { user: me } = useAuth();
+    const canManageStaff = can(me, 'staff');
     const [form, setForm] = useState(EMPTY_FORM);
+    const [isStaff, setIsStaff] = useState(staffMode);
+    const [access, setAccess] = useState(() => ({
+        role: 'customer_service',
+        permissions: roleByKey('customer_service').permissions.filter((p) => permissionsOf(me).includes(p)),
+    }));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
@@ -16,12 +28,12 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated }) => {
         title: 'Add User', save: 'Create User', saving: 'Creating…', cancel: 'Cancel',
         profileName: 'Profile Name', realName: 'Full Name', email: 'Email', cedula: 'Cédula',
         countryCode: 'Country Code', phone: 'Phone', province: 'Province', city: 'City',
-        password: 'Password', isAdmin: 'Grant admin access', createFailed: 'Could not create user.',
+        password: 'Password', isStaff: 'This person works for Subasti (staff account)', staffTitle: 'New staff account', createFailed: 'Could not create user.',
     } : {
         title: 'Agregar Usuario', save: 'Crear Usuario', saving: 'Creando…', cancel: 'Cancelar',
         profileName: 'Nombre de Perfil', realName: 'Nombre Completo', email: 'Correo', cedula: 'Cédula',
         countryCode: 'Código de País', phone: 'Teléfono', province: 'Provincia', city: 'Ciudad',
-        password: 'Contraseña', isAdmin: 'Otorgar acceso de administrador', createFailed: 'No se pudo crear el usuario.',
+        password: 'Contraseña', isStaff: 'Esta persona trabaja para Subasti (cuenta de personal)', staffTitle: 'Nueva cuenta de personal', createFailed: 'No se pudo crear el usuario.',
     };
 
     const set = (name) => (e) => {
@@ -37,7 +49,7 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated }) => {
             const res = await fetch('/api/admin/create-user', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(form),
+                body: JSON.stringify(isStaff ? { ...form, staffRole: access.role, permissions: access.permissions } : form),
             });
             const body = await res.json();
             if (!res.ok) throw new Error(body.error || L.createFailed);
@@ -54,7 +66,7 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated }) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={onClose}>
             <div className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-bold text-gray-800">{L.title}</h2>
+                    <h2 className="text-xl font-bold text-gray-800">{staffMode ? L.staffTitle : L.title}</h2>
                     <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -102,10 +114,17 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated }) => {
                         <label className="text-xs font-semibold text-gray-500 block mb-1">{L.password}</label>
                         <PasswordInput loc={loc} value={form.password} onChange={set('password')} className="w-full p-2 border rounded-lg text-sm" required minLength={10} maxLength={200} />
                     </div>
-                    <label className="flex items-center gap-2 text-sm text-gray-700">
-                        <input type="checkbox" checked={form.isAdmin} onChange={set('isAdmin')} />
-                        {L.isAdmin}
-                    </label>
+                    {canManageStaff && !staffMode && (
+                        <label className="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" checked={isStaff} onChange={(e) => setIsStaff(e.target.checked)} />
+                            {L.isStaff}
+                        </label>
+                    )}
+                    {isStaff && canManageStaff && (
+                        <div className="border rounded-lg p-3 bg-gray-50">
+                            <StaffRolePicker loc={loc} me={me} role={access.role} permissions={access.permissions} onChange={setAccess} />
+                        </div>
+                    )}
 
                     {error && <p className="text-sm text-red-500">{error}</p>}
 

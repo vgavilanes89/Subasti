@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { reportReasonLabel } from '../data/reports';
+import { useAuth } from '../context/AuthContext';
+import { can } from '../data/staffRoles';
 
 // Admin: listings and accounts people have reported, one card per thing.
 const AdminReports = ({ loc, onChanged, onMessage }) => {
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [status, setStatus] = useState('open');
     const [groups, setGroups] = useState(null);
@@ -165,10 +168,10 @@ const AdminReports = ({ loc, onChanged, onMessage }) => {
                                     {g.targetType === 'item' && !g.itemGone && (
                                         <button type="button" className="seller-action-btn" disabled={busy === key} onClick={() => act(g, 'hide_item')}>{L.hide}</button>
                                     )}
-                                    {!g.ownerSuspended && !g.ownerIsAdmin && (
+                                    {!g.ownerSuspended && !g.ownerIsAdmin && can(user, 'users_manage') && (
                                         <button type="button" className="seller-action-btn seller-action-btn--secondary" disabled={busy === key} onClick={() => act(g, 'suspend_user')}>{L.suspend}</button>
                                     )}
-                                    <button type="button" className="buyer-order-link-btn" onClick={() => onMessage(g.ownerId)}>{L.message}</button>
+                                    {onMessage && <button type="button" className="buyer-order-link-btn" onClick={() => onMessage(g.ownerId)}>{L.message}</button>}
                                     <button type="button" className="buyer-order-link-btn" disabled={busy === key} onClick={() => act(g, 'resolve')}>{L.resolve}</button>
                                     <button type="button" className="buyer-order-link-btn" disabled={busy === key} onClick={() => act(g, 'dismiss')}>{L.dismiss}</button>
                                 </div>

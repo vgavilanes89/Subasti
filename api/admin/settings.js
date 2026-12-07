@@ -1,5 +1,6 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
+import { can } from '../../src/data/staffRoles.js';
 import { getCommissionRate, setCommissionRate } from '../_lib/settings.js';
 
 export default async function handler(req, res) {
@@ -16,6 +17,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
+    if (!can(admin, 'settings')) return res.status(403).json({ error: 'Forbidden' });
     const body = typeof req.body === 'object' && req.body ? req.body : {};
     const rate = Number(body.commissionRate);
     if (!Number.isFinite(rate) || rate < 0 || rate > 100) {

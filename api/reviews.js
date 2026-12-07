@@ -137,7 +137,7 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'object' && req.body ? req.body : {};
 
     if (body.action === 'remove') {
-      if (!(await getRequestingAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
+      if (!(await getRequestingAdmin(req, 'reports'))) return res.status(403).json({ error: 'Forbidden' });
       const reviewId = typeof body.reviewId === 'string' ? body.reviewId : '';
       const removed = reviewId.startsWith('brev_')
         ? await sql`UPDATE buyer_reviews SET removed_at = now() WHERE id = ${reviewId} AND removed_at IS NULL RETURNING id`

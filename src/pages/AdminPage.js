@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { can, roleByKey } from '../data/staffRoles';
+import AdminStaff from '../components/AdminStaff';
 import { useNavigate } from 'react-router-dom';
 import { CRC, itemCurrency, formatMoneyTotals } from '../components/Shared';
 import { fetchAdminItems } from '../api/items';
@@ -101,7 +103,7 @@ const AdminPage = ({ loc }) => {
 
     const [tab, setTab] = useState(() => {
         const wanted = new URLSearchParams(window.location.search).get('tab');
-        return ['overview', 'users', 'items', 'orders', 'analytics', 'payouts', 'sinpe', 'signups', 'review', 'reports'].includes(wanted) ? wanted : 'overview';
+        return ['overview', 'users', 'items', 'orders', 'analytics', 'payouts', 'sinpe', 'signups', 'review', 'reports', 'staff'].includes(wanted) ? wanted : 'overview';
     });
     const [allUsers, setAllUsers] = useState([]);
     const [loadingUsers, setLoadingUsers] = useState(true);
@@ -119,7 +121,7 @@ const AdminPage = ({ loc }) => {
             .then((data) => setOpenReports(data.open))
             .catch(() => {});
     }, []);
-    useEffect(() => { loadReportCount(); }, [loadReportCount]);
+    useEffect(() => { if (can(user, 'reports')) loadReportCount(); }, [loadReportCount, user]);
     const [messagingThreadId, setMessagingThreadId] = useState(null);
     const [payoutTarget, setPayoutTarget] = useState(null);
     const [onvoSending, setOnvoSending] = useState(false);
@@ -183,6 +185,8 @@ const AdminPage = ({ loc }) => {
         tabSignups: 'Sign-up Requests',
         tabReview: 'Overdue Orders',
         tabReports: 'Reports',
+        tabStaff: 'Staff',
+        signedInAs: 'Your role:',
         confirmReleaseUnconfirmed: 'The buyer has NOT confirmed they received this item. Release the funds only if you have checked that it arrived (tracking, or the buyer told you). This cannot be undone.',
         releaseToSeller: 'Release funds to seller',
         confirmRelease: 'Release the held funds to the seller for this order? Do this once the item was received, or when the buyer and seller have settled it between themselves.',
@@ -339,6 +343,8 @@ const AdminPage = ({ loc }) => {
         tabSignups: 'Solicitudes de Registro',
         tabReview: 'Pedidos Vencidos',
         tabReports: 'Reportes',
+        tabStaff: 'Personal',
+        signedInAs: 'Tu rol:',
         confirmReleaseUnconfirmed: 'El comprador NO ha confirmado que recibió este artículo. Libera los fondos solo si verificaste que llegó (rastreo, o el comprador te lo dijo). Esto no se puede deshacer.',
         releaseToSeller: 'Liberar fondos al vendedor',
         confirmRelease: '¿Liberar al vendedor los fondos retenidos de este pedido? Hazlo cuando el artículo fue recibido, o cuando comprador y vendedor lo arreglaron entre ellos.',
@@ -486,9 +492,16 @@ const AdminPage = ({ loc }) => {
     };
 
     const isAdmin = !!user?.isAdmin;
+    // What this staff member may do (src/data/staffRoles.js). The server checks
+    // every action again; this only hides what they cannot use.
+    const canDo = (permission) => can(user, permission);
+    const canUsers = isAdmin && can(user, 'users_view');
+    const canOrders = isAdmin && can(user, 'orders_view');
+    const canAnalytics = isAdmin && can(user, 'analytics');
+    const canPayouts = isAdmin && can(user, 'payouts');
 
     const loadUsers = useCallback(async () => {
-        if (!isAdmin) return;
+        if (!canUsers) { setLoadingUsers(false); return; }
         setLoadingUsers(true);
         try {
             const res = await fetch('/api/admin/list-users');
@@ -496,10 +509,10 @@ const AdminPage = ({ loc }) => {
         } finally {
             setLoadingUsers(false);
         }
-    }, [isAdmin]);
+    }, [canUsers]);
 
     const loadOrders = useCallback(async () => {
-        if (!isAdmin) return;
+        if (!canOrders) { setLoadingOrders(false); return; }
         setLoadingOrders(true);
         try {
             const res = await fetch('/api/admin/orders');
@@ -507,10 +520,10 @@ const AdminPage = ({ loc }) => {
         } finally {
             setLoadingOrders(false);
         }
-    }, [isAdmin]);
+    }, [canOrders]);
 
     const loadAnalytics = useCallback(async () => {
-        if (!isAdmin) return;
+        if (!canAnalytics) { setLoadingAnalytics(false); return; }
         setLoadingAnalytics(true);
         try {
             const res = await fetch(`/api/admin/analytics?period=${analyticsPeriod}`);
@@ -523,10 +536,10 @@ const AdminPage = ({ loc }) => {
         } finally {
             setLoadingAnalytics(false);
         }
-    }, [isAdmin, analyticsPeriod]);
+    }, [canAnalytics, analyticsPeriod]);
 
     const loadPayouts = useCallback(async () => {
-        if (!isAdmin) return;
+        if (!canPayouts) { setLoadingPayouts(false); return; }
         setLoadingPayouts(true);
         try {
             const res = await fetch('/api/admin/payouts');
@@ -534,7 +547,7 @@ const AdminPage = ({ loc }) => {
         } finally {
             setLoadingPayouts(false);
         }
-    }, [isAdmin]);
+    }, [canPayouts]);
 
     useEffect(() => { loadUsers(); }, [loadUsers]);
     useEffect(() => { loadOrders(); }, [loadOrders]);
@@ -761,18 +774,22 @@ const AdminPage = ({ loc }) => {
         );
     }
 
+    // Each tab and the permission it needs.
     const tabs = [
-        ['overview', L.tabOverview],
-        ['users', L.tabUsers],
-        ['items', L.tabItems],
-        ['orders', L.tabOrders],
-        ['analytics', L.tabAnalytics],
-        ['payouts', L.tabPayouts],
-        ['sinpe', L.tabSinpe],
-        ['signups', L.tabSignups],
-        ['review', L.tabReview],
-        ['reports', L.tabReports],
-    ];
+        ['overview', L.tabOverview, null],
+        ['users', L.tabUsers, 'users_view'],
+        ['items', L.tabItems, 'items_view'],
+        ['orders', L.tabOrders, 'orders_view'],
+        ['analytics', L.tabAnalytics, 'analytics'],
+        ['payouts', L.tabPayouts, 'payouts'],
+        ['sinpe', L.tabSinpe, 'sinpe'],
+        ['signups', L.tabSignups, 'signups'],
+        ['review', L.tabReview, 'orders_view'],
+        ['reports', L.tabReports, 'reports'],
+        ['staff', L.tabStaff, 'staff'],
+    ].filter(([, , permission]) => !permission || canDo(permission));
+    const shownTab = tabs.some(([key]) => key === tab) ? tab : 'overview';
+    const myRole = roleByKey(user.staffRole);
 
     return (
         <>
@@ -829,6 +846,7 @@ const AdminPage = ({ loc }) => {
             )}
             <div className="space-y-6">
                 <h1 className="text-3xl font-bold text-gray-800">{L.title}</h1>
+                {myRole && <p className="text-sm text-gray-500 -mt-4">{L.signedInAs} {myRole.label[loc === 'en' ? 'en' : 'es']}</p>}
 
                 {actionError && <div className="p-3 bg-red-100 text-red-700 rounded-lg text-sm">{actionError}</div>}
 
@@ -837,7 +855,7 @@ const AdminPage = ({ loc }) => {
                         <button
                             key={key}
                             onClick={() => setTab(key)}
-                            className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === key ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                            className={`px-4 py-2 rounded-lg text-sm font-semibold ${shownTab === key ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                         >
                             {label}
                             {key === 'payouts' && payoutsData.balances.length > 0 && (
@@ -856,7 +874,7 @@ const AdminPage = ({ loc }) => {
                     ))}
                 </div>
 
-                {tab === 'overview' && (
+                {shownTab === 'overview' && (
                     <div className="space-y-6">
                         <div className="bg-white p-6 rounded-lg shadow-md border">
                             <h2 className="text-2xl font-bold mb-4">{L.platformStats}</h2>
@@ -902,13 +920,13 @@ const AdminPage = ({ loc }) => {
                     </div>
                 )}
 
-                {tab === 'users' && (
+                {shownTab === 'users' && (
                     <div className="bg-white p-6 rounded-lg shadow-md border">
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-2xl font-bold">{L.userManagement}</h2>
-                            <button onClick={() => setCreatingUser(true)} className="bg-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-purple-700 text-sm">
+                            {canDo('users_manage') && <button onClick={() => setCreatingUser(true)} className="bg-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-purple-700 text-sm">
                                 {L.addUser}
-                            </button>
+                            </button>}
                         </div>
                         <div className="flex flex-wrap gap-3 mb-4">
                             <input
@@ -972,10 +990,12 @@ const AdminPage = ({ loc }) => {
                                             <td className="px-6 py-4">{[u.city, u.province].filter(Boolean).join(', ') || '—'}</td>
                                             <td className="px-6 py-4 space-x-4">
                                                 <button onClick={() => setViewingUserId(u.id)} className="font-medium text-purple-600 hover:underline">{L.viewProfile}</button>
-                                                <button onClick={() => handleOpenMessage(u)} className="font-medium text-blue-600 hover:underline" disabled={u.isAdmin}>{L.message}</button>
-                                                <button onClick={() => handleToggleSuspend(u)} className="font-medium text-red-600 hover:underline" disabled={u.isAdmin}>
-                                                    {u.isSuspended ? L.unsuspend : L.suspend}
-                                                </button>
+                                                {canDo('messages') && <button onClick={() => handleOpenMessage(u)} className="font-medium text-blue-600 hover:underline" disabled={u.isAdmin}>{L.message}</button>}
+                                                {canDo('users_manage') && (
+                                                    <button onClick={() => handleToggleSuspend(u)} className="font-medium text-red-600 hover:underline" disabled={u.isAdmin}>
+                                                        {u.isSuspended ? L.unsuspend : L.suspend}
+                                                    </button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))}
@@ -985,7 +1005,7 @@ const AdminPage = ({ loc }) => {
                     </div>
                 )}
 
-                {tab === 'items' && (
+                {shownTab === 'items' && (
                     <div className="bg-white p-6 rounded-lg shadow-md border">
                         <h2 className="text-2xl font-bold mb-4">{L.itemManagement}</h2>
                         <input
@@ -1017,8 +1037,8 @@ const AdminPage = ({ loc }) => {
                                             <td className="px-6 py-4">{item.sellerName}</td>
                                             <td className="px-6 py-4">{CRC(item.price || item.currentBid, loc, itemCurrency(item))}</td>
                                             <td className="px-6 py-4 space-x-4">
-                                                <button onClick={() => setEditingItem(item)} className="font-medium text-blue-600 hover:underline">{L.editItem}</button>
-                                                <button onClick={() => handleRemoveItem(item.id)} className="font-medium text-red-600 hover:underline">{L.remove}</button>
+                                                {canDo('items_manage') && <button onClick={() => setEditingItem(item)} className="font-medium text-blue-600 hover:underline">{L.editItem}</button>}
+                                                {canDo('items_manage') && <button onClick={() => handleRemoveItem(item.id)} className="font-medium text-red-600 hover:underline">{L.remove}</button>}
                                             </td>
                                         </tr>
                                     ))}
@@ -1038,7 +1058,7 @@ const AdminPage = ({ loc }) => {
                     </div>
                 )}
 
-                {tab === 'orders' && (
+                {shownTab === 'orders' && (
                     <div className="bg-white p-6 rounded-lg shadow-md border">
                         <h2 className="text-2xl font-bold mb-4">{L.tabOrders}</h2>
                         <div className="overflow-x-auto">
@@ -1074,7 +1094,7 @@ const AdminPage = ({ loc }) => {
                                             <td className="px-4 py-3">{o.fulfillment}</td>
                                             <td className="px-4 py-3">{o.trackingNumber || '—'}</td>
                                             <td className="px-4 py-3">
-                                                {['escrow_held', 'shipped', 'awaiting_confirmation'].includes(o.status) && (
+                                                {canDo('claims') && ['escrow_held', 'shipped', 'awaiting_confirmation'].includes(o.status) && (
                                                     <button
                                                         onClick={() => handleReleaseFunds(o)}
                                                         disabled={resolvingClaim === o.id}
@@ -1083,7 +1103,7 @@ const AdminPage = ({ loc }) => {
                                                         {resolvingClaim === o.id ? L.resolving : L.releaseToSeller}
                                                     </button>
                                                 )}
-                                                {o.status === 'claim_pending' && (
+                                                {canDo('claims') && o.status === 'claim_pending' && (
                                                     <div className="flex flex-col gap-1">
                                                         <button
                                                             onClick={() => handleResolveClaim(o, 'approve')}
@@ -1110,7 +1130,7 @@ const AdminPage = ({ loc }) => {
                     </div>
                 )}
 
-                {tab === 'analytics' && (
+                {shownTab === 'analytics' && (
                     <div className="space-y-6">
                         <div className="flex justify-end">
                             <select
@@ -1148,13 +1168,13 @@ const AdminPage = ({ loc }) => {
                                                 className="w-32 p-2 border rounded-lg text-sm"
                                             />
                                         </div>
-                                        <button
+                                        {canDo('settings') && <button
                                             onClick={handleSaveCommission}
                                             disabled={savingCommission || Number(commissionInput) === commissionRate}
                                             className="bg-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-purple-700 disabled:opacity-60 text-sm"
                                         >
                                             {savingCommission ? L.savingRate : L.saveRate}
-                                        </button>
+                                        </button>}
                                     </div>
                                 </div>
 
@@ -1283,10 +1303,11 @@ const AdminPage = ({ loc }) => {
                     </div>
                 )}
 
-                {tab === 'sinpe' && <AdminSinpePayments loc={loc} />}
-                {tab === 'signups' && <AdminSignupRequests loc={loc} />}
+                {shownTab === 'sinpe' && <AdminSinpePayments loc={loc} />}
+                {shownTab === 'staff' && <AdminStaff loc={loc} />}
+                {shownTab === 'signups' && <AdminSignupRequests loc={loc} />}
 
-                {tab === 'reports' && (
+                {shownTab === 'reports' && (
                     <AdminReports
                         loc={loc}
                         onChanged={(action) => {
@@ -1294,24 +1315,24 @@ const AdminPage = ({ loc }) => {
                             // A hidden listing or suspended account shows elsewhere too.
                             if (action === 'hide_item' || action === 'suspend_user') window.location.assign('/admin?tab=reports');
                         }}
-                        onMessage={(userId) => handleOpenMessage({ id: userId })}
+                        onMessage={canDo('messages') ? (userId) => handleOpenMessage({ id: userId }) : null}
                     />
                 )}
 
-                {tab === 'review' && (
+                {shownTab === 'review' && (
                     <AdminOverdueReviews
                         loc={loc}
                         orders={orders}
                         loading={loadingOrders}
                         busyId={resolvingClaim}
-                        onRelease={handleReleaseFunds}
-                        onMessage={(userId) => handleOpenMessage({ id: userId })}
+                        onRelease={canDo('claims') ? handleReleaseFunds : null}
+                        onMessage={canDo('messages') ? (userId) => handleOpenMessage({ id: userId }) : null}
                         graceDays={graceDays}
                         onGraceDaysChange={setGraceDays}
                     />
                 )}
 
-                {tab === 'payouts' && (
+                {shownTab === 'payouts' && (
                     <div className="space-y-6">
                         <div className="bg-white p-6 rounded-lg shadow-md border">
                             <h2 className="text-2xl font-bold mb-4">{L.outstandingBalances}</h2>

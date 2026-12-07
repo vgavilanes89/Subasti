@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatMoneyTotals } from './Shared';
 import { formatSinpePhone } from '../lib/walletFormat';
+import { useAuth } from '../context/AuthContext';
+import { can } from '../data/staffRoles';
 
 // Admin: verify SINPE Móvil payments. Buyers transfer to Subasti's own number
 // with a payment reference and then report it; the admin checks the money is
 // really in the account and confirms. Confirming is what puts the order in
 // escrow and tells the seller to ship.
 const AdminSinpePayments = ({ loc }) => {
+    const { user } = useAuth();
+    const canEditSettings = can(user, 'settings');
     const [number, setNumber] = useState(null);
     const [payments, setPayments] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -198,9 +202,10 @@ const AdminSinpePayments = ({ loc }) => {
                         onChange={(e) => setNumberInput(e.target.value)}
                         placeholder="8888-8888"
                         maxLength={12}
+                        readOnly={!canEditSettings}
                         className="seller-input font-mono"
                     />
-                    <button type="submit" disabled={savingNumber} className="seller-action-btn">{savingNumber ? L.saving : L.saveNumber}</button>
+                    {canEditSettings && <button type="submit" disabled={savingNumber} className="seller-action-btn">{savingNumber ? L.saving : L.saveNumber}</button>}
                 </div>
                 <p className="text-xs text-gray-500">{L.numberHelp}</p>
                 {!number && !loading && <p className="seller-notice seller-notice--warn">{L.numberMissing}</p>}

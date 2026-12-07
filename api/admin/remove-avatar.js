@@ -1,6 +1,6 @@
 import { del } from '@vercel/blob';
 import { getSql } from '../_lib/db.js';
-import { getRequestingAdmin } from '../_lib/admin.js';
+import { getRequestingAdmin, mayManageAccount } from '../_lib/admin.js';
 import { toPublicUser } from '../_lib/users.js';
 
 // Moderation: lets an admin take down a user's profile picture.
@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const admin = await getRequestingAdmin(req);
+  const admin = await getRequestingAdmin(req, 'users_manage');
   if (!admin) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -21,6 +21,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'userId is required' });
   }
 
+  // Staff accounts are changed only by someone who manages staff.
+  const guardTarget = (await getSql()`SELECT * FROM users WHERE id::text = ${targetId}`)[0];
+  if (guardTarget && !mayManageAccount(admin, guardTarget)) {
+    return res.status(403).json({ error: 'STAFF_ACCOUNT' });
+  }
   const sql = getSql();
   const before = await sql`SELECT avatar_url FROM users WHERE id = ${targetId}`;
   const rows = await sql`UPDATE users SET avatar_url = NULL WHERE id = ${targetId} RETURNING *`;

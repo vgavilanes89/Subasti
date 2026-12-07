@@ -96,11 +96,13 @@ const AdminOverdueReviews = ({ loc, orders, loading, busyId, onRelease, onMessag
             {details}
             <p className="text-gray-400 text-xs font-mono break-all">{L.order}: {o.id}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
-                <button type="button" className="seller-action-btn" disabled={busyId === o.id} onClick={() => onRelease(o)}>
-                    {busyId === o.id ? L.working : L.release}
-                </button>
-                <button type="button" className="buyer-order-link-btn" onClick={() => onMessage(o.buyerId)}>{L.messageBuyer}</button>
-                <button type="button" className="buyer-order-link-btn" onClick={() => onMessage(o.sellerId)}>{L.messageSeller}</button>
+                {onRelease && (
+                    <button type="button" className="seller-action-btn" disabled={busyId === o.id} onClick={() => onRelease(o)}>
+                        {busyId === o.id ? L.working : L.release}
+                    </button>
+                )}
+                {onMessage && <button type="button" className="buyer-order-link-btn" onClick={() => onMessage(o.buyerId)}>{L.messageBuyer}</button>}
+                {onMessage && <button type="button" className="buyer-order-link-btn" onClick={() => onMessage(o.sellerId)}>{L.messageSeller}</button>}
             </div>
         </div>
     );

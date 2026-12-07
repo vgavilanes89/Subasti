@@ -1,5 +1,6 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
+import { can } from '../../src/data/staffRoles.js';
 import { getSinpeNumber, setSinpeNumber } from '../_lib/settings.js';
 import { parseSinpePhone } from '../_lib/wallet.js';
 import { toPublicOrder } from '../_lib/orders.js';
@@ -50,6 +51,11 @@ async function listPayments(sql) {
 export default async function handler(req, res) {
   const admin = await getRequestingAdmin(req);
   if (!admin) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  // Changing Subasti's SINPE number is a site setting; the payments need 'sinpe'.
+  const isSetNumber = req.method === 'POST' && req.body && req.body.action === 'setNumber';
+  if (!can(admin, isSetNumber ? 'settings' : 'sinpe')) {
     return res.status(403).json({ error: 'Forbidden' });
   }
   const sql = getSql();

@@ -105,6 +105,7 @@ export default async function handler(req, res) {
       title: `Nueva solicitud de cuenta sin cédula: ${f.realName}`,
       body: `${f.realName} (${f.residenceCountryName}) pidió una cuenta con ${f.documentType === 'passport' ? 'pasaporte' : 'otro documento'}. Referencia ${reference}. Revisa su documento (llega por WhatsApp) y apruébala en Solicitudes de registro.`,
       link: '/admin?tab=signups',
+      permission: 'signups',
     });
     return res.status(201).json({ reference, whatsappNumber: await getWhatsappNumber(sql) });
   } catch (err) {

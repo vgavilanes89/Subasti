@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { countryName } from '../data/countries';
+import { useAuth } from '../context/AuthContext';
+import { can } from '../data/staffRoles';
 
 // Admin: sign-up requests from people without a Costa Rican cédula. They send a
 // photo of their identity document to Subasti's WhatsApp, quoting their
@@ -86,6 +88,8 @@ const TEXT = {
 
 const AdminSignupRequests = ({ loc }) => {
     const L = TEXT[loc === 'en' ? 'en' : 'es'];
+    const { user } = useAuth();
+    const canEditSettings = can(user, 'settings');
     const [whatsapp, setWhatsapp] = useState(null);
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -200,8 +204,8 @@ const AdminSignupRequests = ({ loc }) => {
             <form onSubmit={saveNumber} className="border rounded-lg p-4 space-y-2 text-sm">
                 <label className="block font-semibold text-gray-700">{L.numberHeading}</label>
                 <div className="flex flex-wrap gap-2 items-center">
-                    <input type="tel" value={numberInput} onChange={(e) => setNumberInput(e.target.value)} placeholder="50688881111" maxLength={20} className="seller-input font-mono" />
-                    <button type="submit" disabled={saving} className="seller-action-btn">{saving ? L.saving : L.saveNumber}</button>
+                    <input type="tel" value={numberInput} onChange={(e) => setNumberInput(e.target.value)} placeholder="50688881111" maxLength={20} readOnly={!canEditSettings} className="seller-input font-mono" />
+                    {canEditSettings && <button type="submit" disabled={saving} className="seller-action-btn">{saving ? L.saving : L.saveNumber}</button>}
                 </div>
                 <p className="text-xs text-gray-500">{L.numberHelp}</p>
                 {!whatsapp && !loading && <p className="seller-notice seller-notice--warn">{L.numberMissing}</p>}

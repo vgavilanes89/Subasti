@@ -128,6 +128,7 @@ export async function sendOnvoPayouts(sql, { adminId, targets }) {
             title: 'No sabemos si un pago por ONVO salió',
             body: 'ONVO no respondió al enviar un lote de pagos a vendedores. Revisa tu panel de ONVO antes de volver a pagar: esos pagos quedaron como pendientes.',
             link: '/admin?tab=payouts',
+            permission: 'payouts',
           });
         }
         for (const q of chunk) {
@@ -153,6 +154,7 @@ export async function syncOnvoPayouts(sql) {
         title: 'Un pago a vendedor quedó sin enviar',
         body: 'Un pago por ONVO se preparó pero no llegó a enviarse. Revisa tu panel de ONVO antes de volver a pagarle a ese vendedor.',
         link: '/admin?tab=payouts',
+        permission: 'payouts',
       });
     }
   }
@@ -202,6 +204,7 @@ export async function syncOnvoPayouts(sql) {
           title: 'Un pago a un vendedor falló',
           body: `No se pudo enviar ${formatMoney(row.amount, row.currency)} a ${await nameOf(sql, row.seller_id)}: ${reason}. El saldo volvió a quedar pendiente.`,
           link: '/admin?tab=payouts',
+          permission: 'payouts',
         });
       }
     }

@@ -7,6 +7,7 @@ import { createNotification, getUserContact } from './_lib/notify.js';
 import { blockUnconfirmed } from './_lib/emailConfirm.js';
 import { afterSuspension } from './_lib/suspension.js';
 import { REPORT_REASONS, REPORT_DETAILS_MAX } from '../src/data/reports.js';
+import { can } from '../src/data/staffRoles.js';
 
 // Reports about listings and accounts.
 //
@@ -97,7 +98,7 @@ export default async function handler(req, res) {
   const sql = getSql();
   try {
     if (req.method === 'GET') {
-      if (!(await getRequestingAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
+      if (!(await getRequestingAdmin(req, 'reports'))) return res.status(403).json({ error: 'Forbidden' });
       if (req.query.count) {
         const row = (await sql`SELECT COUNT(DISTINCT (target_type, target_id))::int AS n FROM reports WHERE status = 'open'`)[0];
         return res.status(200).json({ open: row.n });
@@ -116,8 +117,9 @@ export default async function handler(req, res) {
     if (!targetType || !targetId) return res.status(400).json({ error: 'INVALID_REQUEST' });
 
     if (body.action) {
-      const admin = await getRequestingAdmin(req);
+      const admin = await getRequestingAdmin(req, 'reports');
       if (!admin) return res.status(403).json({ error: 'Forbidden' });
+      if (body.action === 'suspend_user' && !can(admin, 'users_manage')) return res.status(403).json({ error: 'Forbidden' });
       const adminId = String(admin.id);
       const open = (await sql`
         SELECT owner_id, target_label FROM reports

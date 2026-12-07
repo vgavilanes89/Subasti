@@ -1,6 +1,7 @@
 import { checkPassword } from '../../src/lib/passwordPolicy.js';
 import { isUnconfirmed } from './emailConfirm.js';
 import { FOREIGN_KEY_PATTERN } from '../../src/data/foreignSignup.js';
+import { staffRoleOf, permissionsOf } from '../../src/data/staffRoles.js';
 export function toPublicUser(row) {
   return {
     id: String(row.id),
@@ -14,6 +15,9 @@ export function toPublicUser(row) {
     province: row.province,
     city: row.city,
     isAdmin: row.is_admin,
+    // For staff: their role and what they may do in the admin panel.
+    staffRole: staffRoleOf(row),
+    permissions: permissionsOf(row),
     isSuspended: row.is_suspended,
     emailUnconfirmed: isUnconfirmed(row),
     returnPolicy: row.return_policy,

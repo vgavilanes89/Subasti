@@ -1,5 +1,6 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
+import { can } from '../../src/data/staffRoles.js';
 import { getWhatsappNumber, setWhatsappNumber } from '../_lib/settings.js';
 import {
   findConflict, toAdminRequest, createAccountFromRequest, finishNewAccount, emailApproved, emailRejected,
@@ -27,6 +28,9 @@ const state = async (sql) => ({ whatsappNumber: await getWhatsappNumber(sql), re
 export default async function handler(req, res) {
   const admin = await getRequestingAdmin(req);
   if (!admin) return res.status(403).json({ error: 'Forbidden' });
+  // The WhatsApp number is a site setting; the requests need 'signups'.
+  const isSetWhatsapp = req.method === 'POST' && req.body && req.body.action === 'setWhatsapp';
+  if (!can(admin, isSetWhatsapp ? 'settings' : 'signups')) return res.status(403).json({ error: 'Forbidden' });
   const sql = getSql();
 
   if (req.method === 'GET') return res.status(200).json(await state(sql));

@@ -85,6 +85,7 @@ export async function fulfillCardPayment(sql, { paymentIntentId, orderId, refund
         title: 'Un reembolso automático falló',
         body: `No se pudo devolver el pago ${paymentIntentId} del pedido cancelado "${cancelled[0].item_title}". Hazlo desde ${processor}.`,
         link: '/admin?tab=orders',
+        permission: 'payouts',
       });
     }
     return;

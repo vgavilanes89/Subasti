@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const admin = await getRequestingAdmin(req);
+  const admin = await getRequestingAdmin(req, 'users_view');
   if (!admin) {
     return res.status(403).json({ error: 'Forbidden' });
   }

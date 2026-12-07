@@ -1,5 +1,5 @@
 import { getSql } from '../_lib/db.js';
-import { getRequestingAdmin } from '../_lib/admin.js';
+import { getRequestingAdmin, mayManageAccount } from '../_lib/admin.js';
 import { toOwnBusiness } from '../_lib/business.js';
 
 // Moderation: takes a business label away from an account (someone claiming a
@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const admin = await getRequestingAdmin(req);
+  const admin = await getRequestingAdmin(req, 'users_manage');
   if (!admin) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -21,6 +21,11 @@ export default async function handler(req, res) {
   const targetId = String(body.userId || '');
   if (!targetId) {
     return res.status(400).json({ error: 'userId is required' });
+  }
+  // Staff accounts are changed only by someone who manages staff.
+  const guardTarget = (await getSql()`SELECT * FROM users WHERE id::text = ${targetId}`)[0];
+  if (guardTarget && !mayManageAccount(admin, guardTarget)) {
+    return res.status(403).json({ error: 'STAFF_ACCOUNT' });
   }
   const status = body.restore === true ? 'active' : 'removed';
 

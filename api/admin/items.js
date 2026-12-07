@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  if (!(await getRequestingAdmin(req))) {
+  if (!(await getRequestingAdmin(req, 'items_view'))) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 

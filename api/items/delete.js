@@ -10,7 +10,7 @@ export default async function handler(req, res) {
 
   // Only the admin panel calls this today — no seller-facing "delete my
   // listing" UI exists yet, so gate on admin rather than ownership.
-  const admin = await getRequestingAdmin(req);
+  const admin = await getRequestingAdmin(req, 'items_manage');
   if (!admin) {
     return res.status(403).json({ error: 'Forbidden' });
   }

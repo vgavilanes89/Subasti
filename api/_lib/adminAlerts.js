@@ -3,14 +3,17 @@
 // put in the message: they are on the admin screens.
 import { createNotification, formatMoney } from './notify.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
+import { can } from '../../src/data/staffRoles.js';
 
 const total = (order) => formatMoney(Number(order.amount) + Number(order.shipping_cost || 0), order.currency);
 const paidBy = (order) => (order.payment_method === 'card' ? 'tarjeta' : order.payment_method === 'sinpe' ? 'SINPE Móvil' : 'otro medio');
 
 // Never throws: an alert that fails must not undo the action that caused it.
-export async function alertAdmins(sql, { key, title, body, link }) {
+// `permission` sends it only to the staff who can act on it (owners always get it).
+export async function alertAdmins(sql, { key, title, body, link, permission }) {
   try {
-    const admins = await sql`SELECT id, email, real_name, profile_name FROM users WHERE is_admin = TRUE AND is_suspended = FALSE`;
+    const staff = await sql`SELECT id, email, real_name, profile_name, is_admin, staff_role, staff_permissions FROM users WHERE is_admin = TRUE AND is_suspended = FALSE`;
+    const admins = permission ? staff.filter((row) => can(row, permission)) : staff;
     for (const admin of admins) {
       await createNotification({
         sql,
@@ -43,6 +46,7 @@ export async function sellerPayoutDue(sql, order) {
     title: `Transferencia pendiente: pagar a ${seller}`,
     body: `Envía ${total(order)} a ${seller} por "${order.item_title}" (el comprador pagó con ${paidBy(order)}).${account.length ? '' : ' El vendedor todavía no agregó su cuenta de pago.'} Registra el envío en Pagos a Vendedores.`,
     link: '/admin?tab=payouts',
+    permission: 'payouts',
   });
 }
 
@@ -54,6 +58,7 @@ export async function buyerRefundDue(sql, order, why = 'Reclamo aprobado.') {
     title: `Transferencia pendiente: reembolsar a ${buyer}`,
     body: `${why} Devuelve ${total(order)} a ${buyer} por "${order.item_title}" (pagó con ${paidBy(order)}).`,
     link: '/admin?tab=orders',
+    permission: 'payouts',
   });
 }
 
@@ -75,6 +80,7 @@ export async function alertReleasesNeeded(sql) {
       title: `Pedido por liberar y transferir: ${total(order)}`,
       body: `Pasaron las 48 horas sin reclamo en "${order.item_title}" (pagó con ${paidBy(order)}). Revisa y libera el pedido; después envía el dinero a ${seller}.`,
       link: '/admin?tab=review',
+      permission: 'claims',
     });
   }
   return rows.length;
