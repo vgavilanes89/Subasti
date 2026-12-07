@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { formatRate } from '../lib/useUsdRate';
 
 // The short "why am I being charged in colones?" explanation shown wherever a
@@ -21,19 +21,48 @@ const TEXT = {
     },
 };
 
+const STORAGE_KEY = 'subasti:conversion-box-minimized';
+const readMinimized = () => {
+    try { return window.localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) { return false; }
+};
+
 const ConversionWhy = ({ loc, rate, canPayUsd = true, banner = false, className = '' }) => {
     const L = TEXT[loc === 'en' ? 'en' : 'es'];
-    // Banner: always visible, for the top of a page, next to the title.
+    // The banner starts open and can be minimized with the caret; the choice is remembered.
+    const [minimized, setMinimized] = useState(readMinimized);
+    const toggle = () => {
+        const next = !minimized;
+        setMinimized(next);
+        try { window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0'); } catch (e) { /* ignore */ }
+    };
+    // Banner: for the top of a page, next to the title.
     if (banner) {
+        const label = minimized
+            ? (loc === 'en' ? 'Show the explanation' : 'Mostrar la explicación')
+            : (loc === 'en' ? 'Minimize the explanation' : 'Minimizar la explicación');
         return (
-            <div className={`bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-gray-700 ${className}`}>
-                <p className="font-semibold text-blue-900 mb-1">{L.summary}</p>
-                <p>
-                    {L.why}
-                    {rate ? ` ${L.rate(formatRate(rate, loc))}` : ''}
-                    {` ${L.locked}`}
-                    {canPayUsd ? ` ${L.usd}` : ''}
-                </p>
+            <div className={`relative bg-blue-50 border border-blue-200 rounded-lg p-4 pr-12 text-sm text-gray-700 ${className}`}>
+                <button
+                    type="button"
+                    onClick={toggle}
+                    aria-expanded={!minimized}
+                    aria-label={label}
+                    title={label}
+                    className="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full text-blue-900 hover:bg-blue-100"
+                >
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: minimized ? 'rotate(180deg)' : 'none' }}>
+                        <path d="M5 12l5-5 5 5" />
+                    </svg>
+                </button>
+                <p className={`font-semibold text-blue-900 ${minimized ? '' : 'mb-1'}`}>{L.summary}</p>
+                {!minimized && (
+                    <p>
+                        {L.why}
+                        {rate ? ` ${L.rate(formatRate(rate, loc))}` : ''}
+                        {` ${L.locked}`}
+                        {canPayUsd ? ` ${L.usd}` : ''}
+                    </p>
+                )}
             </div>
         );
     }
