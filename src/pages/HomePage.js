@@ -16,6 +16,7 @@ import { titleWithBrand } from '../lib/itemTitle';
 import EscrowPanel from '../components/EscrowPanel';
 import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
+import PopularCategories from '../components/PopularCategories';
 
 const HomePage = ({ loc, categories }) => {
   // Use global state from Contexts
@@ -103,6 +104,17 @@ const HomePage = ({ loc, categories }) => {
 
   // Logs the term for admin analytics (top and zero-result searches), once the
   // results are in and the person has paused typing.
+  // Picking a category card shows its listings: filter, then bring the
+  // results into view (the cards sit above the filters).
+  const filtersRef = useRef(null);
+  const pickCategory = (key) => {
+    setCat(cat === key ? '*' : key);
+    const el = filtersRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const lastLogged = useRef('');
   useEffect(() => {
     const trimmed = (q ?? '').trim();
@@ -230,13 +242,14 @@ const HomePage = ({ loc, categories }) => {
     <div className="space-y-6">
       <h1 className="sr-only">{loc === 'en' ? 'Subasti: auctions and marketplace in Costa Rica' : 'Subasti: subastas y mercado en Costa Rica'}</h1>
       <EscrowPanel loc={loc} />
+      <PopularCategories loc={loc} categories={categories} active={cat} onPick={pickCategory} />
       <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
         <aside className="hidden lg:block">
           <CategoryTree categories={categories} loc={loc} />
         </aside>
         <div className="space-y-6 min-w-0">
       {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+      <div ref={filtersRef} className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm scroll-mt-24">
         <div className="home-filter-bar">
           <input 
             className="home-filter-search border-gray-300 rounded-lg shadow-sm focus:ring-purple-500 focus:border-purple-500 p-2.5 border" 
