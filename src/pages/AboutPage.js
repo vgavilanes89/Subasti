@@ -74,7 +74,7 @@ const AboutPage = ({ loc }) => {
         storyText: [
             'Subasti nació de una idea sencilla: comprar y vender entre personas en Costa Rica debe sentirse seguro.',
             'En 2025, intentamos vender en varias plataformas en línea y nos topamos con estafas. Cada vez que alguien se interesaba por lo que ofrecíamos, nos quedaba la misma duda: ¿podemos confiar en quien está del otro lado?',
-            'Decidimos crear el sitio que nos habría gustado encontrar. En Subasti, podés hacer toda la transacción en un solo lugar, con un sistema que protege a ambas partes.',
+            'Decidimos crear el sitio que nos habría gustado encontrar. En Subasti, puedes hacer toda la transacción en un solo lugar, con un sistema que protege a ambas partes.',
         ],
 
         howHeading: 'Cómo funciona',
