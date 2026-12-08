@@ -17,7 +17,11 @@ const AboutPage = ({ loc }) => {
         sell: 'Start selling',
 
         storyHeading: 'Our story',
-        storyText: 'Subasti started from a simple idea: buying and selling between people in Costa Rica should feel safe. Whether you pay in colones or dollars, ship across the country or meet for a local pickup, the money stays protected until the item arrives as described.',
+        storyText: [
+            'Subasti started from a simple idea: buying and selling between people in Costa Rica should feel safe.',
+            'In 2025, we tried selling on several online platforms and ran into scams. Every time someone showed interest in what we were offering, we were left with the same doubt: can we trust the person on the other side?',
+            'We decided to build the site we wish we had found. On Subasti, you can do the whole transaction in one place, with a system that protects both sides.',
+        ],
 
         howHeading: 'How it works',
         buyersHeading: 'For buyers',
@@ -67,7 +71,11 @@ const AboutPage = ({ loc }) => {
         sell: 'Empezar a vender',
 
         storyHeading: 'Nuestra historia',
-        storyText: 'Subasti nació de una idea sencilla: comprar y vender entre personas en Costa Rica debe sentirse seguro. Ya sea que pagues en colones o dólares, envíes a cualquier parte del país o te reúnas para una recogida local, el dinero queda protegido hasta que el artículo llega tal como se describió.',
+        storyText: [
+            'Subasti nació de una idea sencilla: comprar y vender entre personas en Costa Rica debe sentirse seguro.',
+            'En 2025, intentamos vender en varias plataformas en línea y nos topamos con estafas. Cada vez que alguien se interesaba por lo que ofrecíamos, nos quedaba la misma duda: ¿podemos confiar en quien está del otro lado?',
+            'Decidimos crear el sitio que nos habría gustado encontrar. En Subasti, podés hacer toda la transacción en un solo lugar, con un sistema que protege a ambas partes.',
+        ],
 
         howHeading: 'Cómo funciona',
         buyersHeading: 'Para compradores',
@@ -127,7 +135,7 @@ const AboutPage = ({ loc }) => {
 
             <section className="about-card about-story">
                 <h2>{L.storyHeading}</h2>
-                <p>{L.storyText}</p>
+                {L.storyText.map(text => <p key={text}>{text}</p>)}
             </section>
 
             <section>

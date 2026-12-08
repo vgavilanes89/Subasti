@@ -1632,6 +1632,10 @@ code {
   margin: 0 0 0.5rem;
 }
 
+.about-story p + p {
+  margin-top: 0.75rem;
+}
+
 .about-card p,
 .about-help p {
   margin: 0;
