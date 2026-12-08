@@ -80,38 +80,6 @@ code {
   }
 }
 
-.home-category-links-inner {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  white-space: nowrap;
-  scrollbar-width: none;
-  gap: 0.5rem 1.25rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-
-/* Wider screens: one line, filled with as many categories as fit (most
-   popular first). The rest wrap onto a second line that is cut off. */
-@media (min-width: 768px) {
-  .home-category-links-inner {
-    flex-wrap: wrap;
-    overflow: hidden;
-    max-height: 1.25rem;
-  }
-}
-
-.home-category-links-inner::-webkit-scrollbar { display: none; }
-
-.home-category-links-inner button {
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
-}
-
 /* Homepage popular-category cards, under the escrow banner */
 .popular-categories-title {
   font-size: 1.125rem;
@@ -1423,10 +1391,6 @@ code {
     display: inline-flex;
     align-items: center;
     min-height: 2.5rem;
-  }
-
-  .home-category-links-inner button {
-    min-height: 2rem;
   }
 
   .escrow-panel-close {

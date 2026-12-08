@@ -18,10 +18,6 @@ import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
 import PopularCategories from '../components/PopularCategories';
 
-// Most popular first: the links under the search bar show as many of these as
-// fit on one line, then any other category in its usual order.
-const QUICK_LINK_ORDER = ['Electrónicos', 'Hogar', 'Deportes', 'Ropa de Mujer', 'Ropa de Hombre', 'Calzado', 'Vehículos', 'Joyería', 'Relojes', 'Salud y Belleza', 'Accesorios de Moda', 'Bolsos y Equipaje', 'Juguetes y Bebés', 'Mascotas', 'Ropa Infantil'];
-
 const HomePage = ({ loc, categories }) => {
   // Use global state from Contexts
   const { isFav, toggleFav } = useItems();
@@ -52,7 +48,6 @@ const HomePage = ({ loc, categories }) => {
     shipping: 'shipping',
     auction: 'AUCTION',
     buyNowBadge: 'BUY NOW',
-    allCategories: 'All',
     titleAsc: 'Title: A→Z',
     titleDesc: 'Title: Z→A',
     endingSoon: 'Ending soon',
@@ -81,7 +76,6 @@ const HomePage = ({ loc, categories }) => {
     shipping: 'envío',
     auction: 'SUBASTA',
     buyNowBadge: 'COMPRA',
-    allCategories: 'Todos',
     titleAsc: 'Título: A→Z',
     titleDesc: 'Título: Z→A',
     endingSoon: 'Termina pronto',
@@ -100,16 +94,6 @@ const HomePage = ({ loc, categories }) => {
 
   // The server searches, filters and sorts, and sends a page at a time.
   const { results: showing, total, loading, loadingMore, hasMore, error, loadMore } = useCatalog({ q, cat, subCat, sort, vehicle: cat === VEHICLE_CATEGORY ? vehicle : undefined });
-
-  // The links under the search bar, most popular first. On wider screens only
-  // the ones that fit on one line show (CSS); on phones the line scrolls.
-  const categoryKeys = useMemo(() => [
-    ...QUICK_LINK_ORDER.filter(key => categories[key]),
-    ...Object.keys(categories).filter(key => !QUICK_LINK_ORDER.includes(key)),
-  ], [categories]);
-
-  const categoryLinkClass = (value) =>
-    `transition-colors ${cat === value ? 'text-purple-600 font-semibold' : 'text-gray-600 hover:text-purple-600'}`;
 
   // Logs the term for admin analytics (top and zero-result searches), once the
   // results are in and the person has paused typing.
@@ -291,18 +275,6 @@ const HomePage = ({ loc, categories }) => {
             <option value="buyFirst">{L.buyFirst}</option>
           </select>
         </div>
-        <nav className="home-category-links mt-3 pt-3 border-t border-gray-100" aria-label={loc === 'en' ? 'Browse by category' : 'Explorar por categoría'}>
-          <div className="home-category-links-inner">
-            <button type="button" onClick={() => setCat('*')} className={categoryLinkClass('*')}>
-              {L.allCategories}
-            </button>
-            {categoryKeys.map((key) => (
-              <button type="button" key={key} onClick={() => setCat(key)} className={categoryLinkClass(key)}>
-                {tCategory(key, loc)}
-              </button>
-            ))}
-          </div>
-        </nav>
       </div>
 
       {cat === VEHICLE_CATEGORY && <VehicleFilter loc={loc} />}
