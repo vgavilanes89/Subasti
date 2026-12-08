@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
-  call, makeUser, makeListing, row, ordersFor,
+  call, makeUser, makeListing, row, ordersFor, sql,
 } from '../support/app.mjs';
 import { verifyOnvoWebhook } from '../../api/_lib/onvo.js';
 
@@ -137,9 +137,20 @@ test('verifyOnvoWebhook accepts either signature while a secret is being rotated
 test('the site learns which card form to show, and Stripe stays the default', async () => {
   process.env.ONVO_PUBLISHABLE_KEY = 'onvo_test_publishable_key_stand_in';
   const on = await call('payments/config', {});
-  assert.deepEqual(on.body, { cardProvider: 'onvo', onvoPublishableKey: 'onvo_test_publishable_key_stand_in' });
+  const { commissionRate, ...card } = on.body;
+  assert.deepEqual(card, { cardProvider: 'onvo', onvoPublishableKey: 'onvo_test_publishable_key_stand_in' });
+  assert.equal(typeof commissionRate, 'number', 'the seller commission is public, for the About page');
   delete process.env.CARD_PROVIDER;
   const off = await call('payments/config', {});
-  assert.deepEqual(off.body, { cardProvider: 'stripe', onvoPublishableKey: null }, 'no key is sent while Stripe is in charge');
+  const { commissionRate: _rate, ...offCard } = off.body;
+  assert.deepEqual(offCard, { cardProvider: 'stripe', onvoPublishableKey: null }, 'no key is sent while Stripe is in charge');
   process.env.CARD_PROVIDER = 'onvo';
+});
+
+test('the public config states the commission admins set', async () => {
+  await sql`INSERT INTO platform_settings (key, value) VALUES ('commission_rate', '7.5')
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  const res = await call('payments/config', {});
+  assert.equal(res.body.commissionRate, 7.5);
+  await sql`DELETE FROM platform_settings WHERE key = 'commission_rate'`;
 });

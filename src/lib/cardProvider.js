@@ -12,6 +12,8 @@ export function getCardConfig() {
             .then((body) => ({
                 cardProvider: body && body.cardProvider === 'onvo' ? 'onvo' : 'stripe',
                 onvoPublishableKey: (body && body.onvoPublishableKey) || null,
+                // Seller commission in percent; null when unknown.
+                commissionRate: body && Number.isFinite(body.commissionRate) ? body.commissionRate : null,
             }));
     }
     return pending;

@@ -1,9 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { escrowPolicySteps } from '../data/escrow';
+import { useCardConfig } from '../lib/cardProvider';
 
 const AboutPage = ({ loc }) => {
     const en = loc === 'en';
+    // The commission is an admin setting; leave the number out until it's known.
+    const config = useCardConfig();
+    const rate = config && config.commissionRate > 0 ? config.commissionRate : null;
+    const pct = rate === null ? '' : ` ${Number(rate.toFixed(2)).toLocaleString(en ? 'en-US' : 'es-CR')}%`;
 
     const L = en ? {
         title: 'About Subasti',
@@ -24,8 +29,8 @@ const AboutPage = ({ loc }) => {
         sellersHeading: 'For sellers',
         sellers: [
             { t: 'List it', d: 'Add photos and details, set a price or start an auction, and choose which payment methods you accept.' },
-            { t: 'Ship within 48 hours', d: 'Once the buyer has paid, send the item (or get it ready for pickup) within 48 hours.' },
-            { t: 'Get paid', d: 'When the buyer releases the funds, or the protection window ends, we pay you to your bank account (IBAN) or SINPE Móvil.' },
+            { t: 'Ship it within 48 hours', d: "Once we confirm the buyer's payment, we notify you so you can ship the item." },
+            { t: 'Get paid', d: `We deposit your funds once the buyer's inspection period ends, minus Subasti's${pct} commission.` },
         ],
 
         escrowHeading: 'Secure escrow, step by step',
@@ -74,8 +79,8 @@ const AboutPage = ({ loc }) => {
         sellersHeading: 'Para vendedores',
         sellers: [
             { t: 'Publícalo', d: 'Agrega fotos y detalles, define un precio o inicia una subasta, y elige los métodos de pago que aceptas.' },
-            { t: 'Envía en 48 horas', d: 'Una vez que el comprador pague, envía el artículo (o prepáralo para recogida) dentro de 48 horas.' },
-            { t: 'Recibe tu pago', d: 'Cuando el comprador libere los fondos, o termine la ventana de protección, te pagamos a tu cuenta bancaria (IBAN) o SINPE Móvil.' },
+            { t: 'Envíalo dentro de 48 horas', d: 'Cuando confirmamos el pago del comprador, te avisamos para que envíes el artículo.' },
+            { t: 'Recibe tu pago', d: `Depositamos tus fondos cuando termina el período de inspección del comprador, menos la comisión${pct} de Subasti.` },
         ],
 
         escrowHeading: 'Depósito en garantía, paso a paso',
