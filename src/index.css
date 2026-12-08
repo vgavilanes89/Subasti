@@ -86,12 +86,19 @@ code {
   overflow-x: auto;
   white-space: nowrap;
   scrollbar-width: none;
-  /* Spread the links across the whole box; when they overflow (phones) this
-     acts like flex-start and the line scrolls. */
-  justify-content: space-between;
   gap: 0.5rem 1.25rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
+}
+
+/* Wider screens: one line, filled with as many categories as fit (most
+   popular first). The rest wrap onto a second line that is cut off. */
+@media (min-width: 768px) {
+  .home-category-links-inner {
+    flex-wrap: wrap;
+    overflow: hidden;
+    max-height: 1.25rem;
+  }
 }
 
 .home-category-links-inner::-webkit-scrollbar { display: none; }
