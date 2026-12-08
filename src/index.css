@@ -82,13 +82,19 @@ code {
 
 .home-category-links-inner {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
   gap: 0.5rem 1.25rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
 
+.home-category-links-inner::-webkit-scrollbar { display: none; }
+
 .home-category-links-inner button {
+  flex-shrink: 0;
   background: none;
   border: none;
   padding: 0;

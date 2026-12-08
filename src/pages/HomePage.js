@@ -18,6 +18,8 @@ import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
 import PopularCategories from '../components/PopularCategories';
 
+const QUICK_LINK_CATEGORIES = ['Electrónicos', 'Hogar', 'Deportes', 'Ropa de Mujer', 'Ropa de Hombre', 'Calzado', 'Vehículos'];
+
 const HomePage = ({ loc, categories }) => {
   // Use global state from Contexts
   const { isFav, toggleFav } = useItems();
@@ -97,7 +99,14 @@ const HomePage = ({ loc, categories }) => {
   // The server searches, filters and sorts, and sends a page at a time.
   const { results: showing, total, loading, loadingMore, hasMore, error, loadMore } = useCatalog({ q, cat, subCat, sort, vehicle: cat === VEHICLE_CATEGORY ? vehicle : undefined });
 
-  const categoryKeys = useMemo(() => Object.keys(categories), [categories]);
+  // The links under the search bar: only the most popular categories, so they
+  // fit on one line (the dropdown and the side tree list every category). A
+  // category picked elsewhere is added at the end so the current one shows.
+  const categoryKeys = useMemo(() => {
+    const keys = QUICK_LINK_CATEGORIES.filter(key => categories[key]);
+    if (cat && cat !== '*' && !keys.includes(cat)) keys.push(cat);
+    return keys;
+  }, [categories, cat]);
 
   const categoryLinkClass = (value) =>
     `transition-colors ${cat === value ? 'text-purple-600 font-semibold' : 'text-gray-600 hover:text-purple-600'}`;
