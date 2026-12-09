@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportBrowserError } from '../lib/monitor';
 
 // Pages load on demand. After a new version goes live, a tab that was opened
 // before it still points at files that no longer exist, so a page fails to
@@ -19,7 +20,10 @@ export default class ChunkErrorBoundary extends React.Component {
     }
 
     componentDidCatch(error) {
-        if (!isLoadFailure(error)) return;
+        if (!isLoadFailure(error)) {
+            reportBrowserError(error, 'render');
+            return;
+        }
         try {
             const last = Number(window.sessionStorage.getItem(KEY) || 0);
             if (Date.now() - last > 60 * 1000) {

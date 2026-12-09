@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getStripe } from '../_lib/stripe.js';
 import { fulfillCardPayment } from '../_lib/cardPayments.js';
+import { withMonitoring } from '../_lib/monitor.js';
 
 // Stripe signs the exact raw bytes of the request; Vercel's default JSON
 // parsing would re-serialize the body and break that signature, so this
@@ -20,7 +21,7 @@ function readRawBody(req) {
   });
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -50,3 +51,5 @@ export default async function handler(req, res) {
 
   return res.status(200).json({ received: true });
 }
+
+export default withMonitoring(handler);

@@ -4,6 +4,7 @@ import { getOrderById, toPublicOrder } from '../_lib/orders.js';
 import { createNotification, getUserContact, formatMoney } from '../_lib/notify.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { sellerPayoutDue } from '../_lib/adminAlerts.js';
+import { withMonitoring } from '../_lib/monitor.js';
 
 // An admin releases the held money to the seller. Used when the item has been
 // received (within the escrow window) or when buyer and seller have settled it
@@ -12,7 +13,7 @@ import { sellerPayoutDue } from '../_lib/adminAlerts.js';
 // Orders with an open claim are resolved through resolve-claim instead.
 const RELEASABLE = [ORDER_STATUS.ESCROW_HELD, ORDER_STATUS.SHIPPED, ORDER_STATUS.AWAITING_CONFIRMATION];
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -75,3 +76,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'REQUEST_FAILED' });
   }
 }
+
+export default withMonitoring(handler);

@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { verifyOnvoWebhook, refundOnvo } from '../_lib/onvo.js';
 import { fulfillCardPayment } from '../_lib/cardPayments.js';
+import { withMonitoring } from '../_lib/monitor.js';
 
 // ONVO signs the exact raw bytes of the request, so read the stream ourselves.
 export const config = {
@@ -18,7 +19,7 @@ function readRawBody(req) {
   });
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -53,3 +54,5 @@ export default async function handler(req, res) {
 
   return res.status(200).json({ received: true });
 }
+
+export default withMonitoring(handler);

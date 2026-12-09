@@ -10,8 +10,9 @@ import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { checkoutBelowCardMinimum } from '../../src/data/cardMinimum.js';
 import { priceLine } from '../../src/data/pricing.js';
 import { getUsdRate } from '../_lib/exchangeRate.js';
+import { withMonitoring } from '../_lib/monitor.js';
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -178,3 +179,5 @@ export default async function handler(req, res) {
 
   return res.status(201).json(inserted);
 }
+
+export default withMonitoring(handler);

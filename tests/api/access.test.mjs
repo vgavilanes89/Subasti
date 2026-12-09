@@ -39,6 +39,7 @@ const PUBLIC = {
   'payments/config': ['GET'], // which card form to show
   'payments/exchange-rate': ['GET'], // the rate dollar listings are converted at
   'cron/auction-results': ['GET'], // open only while CRON_SECRET is unset
+  monitor: ['POST'], // errors from people's browsers (limited per address, sizes capped, does nothing without a Sentry address)
 };
 // Admin endpoints outside api/admin/.
 const ADMIN_ONLY = [['items/delete', 'POST'], ['messages/get-or-create-admin-thread', 'POST'], ['reports', 'GET']];

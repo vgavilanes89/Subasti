@@ -1,4 +1,7 @@
 import { neon } from '@neondatabase/serverless';
+// Imported here because nearly every endpoint uses the database: it starts
+// reporting console.error to Sentry (when SENTRY_DSN is set).
+import './monitor.js';
 
 let cached;
 

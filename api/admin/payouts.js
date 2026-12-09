@@ -4,12 +4,13 @@ import { toPublicPayoutAccount } from '../_lib/payoutAccount.js';
 import { runDueTasksSometimes } from '../_lib/sweeps.js';
 import { loadBalances, onvoBlocker, syncOnvoPayouts } from '../_lib/payouts.js';
 import { getCommissionRate } from '../_lib/settings.js';
+import { withMonitoring } from '../_lib/monitor.js';
 
 // A seller's outstanding balance = revenue from their completed orders minus
 // what has already been settled with them (sent, or in flight, plus the
 // commission kept) — see sql/009 and sql/033. Admins can send it by hand and
 // record it, or send it by bank transfer through ONVO.
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed' });
@@ -70,3 +71,5 @@ export default async function handler(req, res) {
     })),
   });
 }
+
+export default withMonitoring(handler);
