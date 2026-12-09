@@ -7,7 +7,7 @@ import { DEFAULT_META, SITE_NAME, pageTitle, summarize } from '../src/data/pageM
 // seller link. They don't run the site's JavaScript, so vercel.json sends only
 // them here; people (and Google, which does run it) get the app as usual.
 // Spanish, the site's main language: a preview has no reader's language to go by.
-const appUrl = () => process.env.APP_URL || 'https://subasti.vercel.app';
+const appUrl = () => process.env.APP_URL || 'https://subasti.com';
 const fallbackImage = () => `${appUrl()}/og-image.jpg`;
 
 // Previewers can't show SVG, which is what the placeholder service returns.

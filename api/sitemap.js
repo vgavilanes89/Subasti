@@ -4,7 +4,7 @@ import { escapeHtml } from './_lib/notify.js';
 
 // What search engines are told to look at: the fixed pages and every listing
 // that can still be bought or bid on. Served at /sitemap.xml (see vercel.json).
-const appUrl = () => process.env.APP_URL || 'https://subasti.vercel.app';
+const appUrl = () => process.env.APP_URL || 'https://subasti.com';
 const PAGES = ['/', '/about', '/help', '/faq', '/contact', '/careers', '/terms', '/privacy'];
 const MAX_ITEMS = 5000;
 

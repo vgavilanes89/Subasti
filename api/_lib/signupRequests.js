@@ -53,7 +53,7 @@ export const toAdminRequest = (row) => ({
 });
 
 const UNIQUE_VIOLATION = '23505';
-const appUrl = () => process.env.APP_URL || 'https://subasti.vercel.app';
+const appUrl = () => process.env.APP_URL || 'https://subasti.com';
 
 // Makes the account from an approved request. Returns the new user row.
 export async function createAccountFromRequest(sql, row) {

@@ -67,7 +67,7 @@ export default async function handler(req, res) {
   const senderName = senderRows[0]?.profile_name || 'Subasti';
 
   if (recipient?.email) {
-    const appUrl = process.env.APP_URL || 'https://subasti.vercel.app';
+    const appUrl = process.env.APP_URL || 'https://subasti.com';
     const link = `${appUrl}/profile?tab=messages`;
     const subject = `Nuevo mensaje de ${senderName}${thread.item_title ? ` sobre "${thread.item_title}"` : ''}`;
     const html = `

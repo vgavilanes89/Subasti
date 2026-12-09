@@ -34,7 +34,7 @@ export function readEmailToken(token) {
 
 // Throws if the message can't be handed to the email service.
 export async function sendConfirmationEmail(row) {
-  const appUrl = process.env.APP_URL || 'https://subasti.vercel.app';
+  const appUrl = process.env.APP_URL || 'https://subasti.com';
   const link = `${appUrl}/verify-email?token=${encodeURIComponent(createEmailToken(row))}`;
   if (process.env.VERCEL_ENV !== 'production') {
     console.log(`[dev] email confirmation link for ${row.email}: ${link}`);

@@ -20,6 +20,14 @@
       "schedule": "0 14 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.subasti.com" }],
+      "destination": "https://subasti.com/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/item/:id",

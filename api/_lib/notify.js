@@ -103,7 +103,7 @@ export async function createNotification({ sql, userId, type, title, body, link,
   `;
   if (fixedId && inserted.length === 0) return null;
   if (email) {
-    const appUrl = process.env.APP_URL || 'https://subasti.vercel.app';
+    const appUrl = process.env.APP_URL || 'https://subasti.com';
     const fullLink = link ? `${appUrl}${link}` : appUrl;
     const html = `
       <p>Hola ${escapeHtml(name || '')},</p>
@@ -152,7 +152,7 @@ export async function notifyOutbid({ sql, previousBidderId, item }) {
   const user = rows[0];
   if (!user) return;
 
-  const appUrl = process.env.APP_URL || 'https://subasti.vercel.app';
+  const appUrl = process.env.APP_URL || 'https://subasti.com';
   const itemUrl = `${appUrl}/item/${item.id}`;
   const amount = formatMoney(item.current_bid, item.currency);
   const title = item.title;

@@ -37,7 +37,7 @@ export default async function handler(req, res) {
       return genericResponse();
     }
 
-    const appUrl = process.env.APP_URL || 'https://subasti.vercel.app';
+    const appUrl = process.env.APP_URL || 'https://subasti.com';
     const link = `${appUrl}/reset-password?token=${encodeURIComponent(createResetToken(row))}`;
 
     if (process.env.VERCEL_ENV !== 'production') {
