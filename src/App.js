@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, lazy, Suspense } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 
 // 1. Import Context Providers
@@ -18,28 +18,32 @@ import WelcomeBanner from './components/WelcomeBanner';
 // 3. Import Pages
 import HomePage from './pages/HomePage';
 import ItemViewPage from './pages/ItemViewPage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignUpPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import ProfilePage from './pages/ProfilePage';
-import SellPage from './pages/SellPage';
-import CartPage from './pages/CartPage';
-import CheckoutPage from './pages/CheckoutPage';
-import SellerProfilePage from './pages/SellerProfilePage';
-import FavoritesPage from './pages/FavoritesPage';
-import AdminPage from './pages/AdminPage';
-import ContactPage from './pages/ContactPage';
-import AboutPage from './pages/AboutPage';
-import CareersPage from './pages/CareersPage';
-import HelpPage from './pages/HelpPage';
-import FaqPage from './pages/FaqPage';
-import TermsPage from './pages/TermsPage';
-import PrivacyPage from './pages/PrivacyPage';
 import EmailConfirmBanner from './components/EmailConfirmBanner';
-import VerifyEmailPage from './pages/VerifyEmailPage';
 import PageMeta from './components/PageMeta';
+import ChunkErrorBoundary from './components/ChunkErrorBoundary';
 import NotFoundPage from './pages/NotFoundPage';
+
+// Everything else loads when its page is first opened, so the first visit
+// downloads only the home and item pages (the admin screens alone are large).
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignupPage = lazy(() => import('./pages/SignUpPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SellPage = lazy(() => import('./pages/SellPage'));
+const CartPage = lazy(() => import('./pages/CartPage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const SellerProfilePage = lazy(() => import('./pages/SellerProfilePage'));
+const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const CareersPage = lazy(() => import('./pages/CareersPage'));
+const HelpPage = lazy(() => import('./pages/HelpPage'));
+const FaqPage = lazy(() => import('./pages/FaqPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
 
 const footerLinkClass = 'hover:text-white transition-colors';
 
@@ -127,6 +131,8 @@ function App() {
 
             {/* Main Content Area with Routing */}
             <main className="container mx-auto p-4 sm:p-6 lg:p-8 flex-grow">
+              <ChunkErrorBoundary loc={loc}>
+              <Suspense fallback={<p className="py-16 text-center text-gray-500">{loc === 'en' ? 'Loading…' : 'Cargando…'}</p>}>
               <Routes>
                 {/* Core Routes */}
                 <Route path="/" element={<HomePage loc={loc} categories={CATEGORIES} />} />
@@ -163,6 +169,8 @@ function App() {
                 <Route path="/privacy" element={<PrivacyPage loc={loc} />} />
                 <Route path="*" element={<NotFoundPage loc={loc} />} />
               </Routes>
+              </Suspense>
+              </ChunkErrorBoundary>
             </main>
 
             {/* Persistent Footer */}

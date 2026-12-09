@@ -25,6 +25,7 @@ import { useReviews, useBuyerRatings, useMyReviews } from '../lib/useReviews';
 import OrderReview from './OrderReview';
 import { fetchMyListingStates } from '../api/items';
 import { listingErrorText } from '../data/listingMessages';
+import ListingImage from './ListingImage';
 
 const sumByCurrency = (entries, getAmount) =>
     entries.reduce((acc, entry) => {
@@ -393,7 +394,7 @@ const SellerDashboard = ({ user, users, items, loc }) => {
                                         <tr key={item.id}>
                                             <td>
                                                 <button type="button" className="seller-item-row" onClick={() => navigate(`/item/${item.id}`)}>
-                                                    <img src={item.image || PLACEHOLDER_IMG} alt="" />
+                                                    <ListingImage src={item.image || PLACEHOLDER_IMG} width={128} />
                                                     <span>{item.title}</span>
                                                 </button>
                                             </td>
@@ -449,7 +450,7 @@ const SellerDashboard = ({ user, users, items, loc }) => {
                         {orders.map(order => (
                             <div key={order.id} className="seller-order-card">
                                 <div className="seller-order-main">
-                                    <img src={order.image || PLACEHOLDER_IMG} alt="" />
+                                    <ListingImage src={order.image || PLACEHOLDER_IMG} width={128} />
                                     <div className="seller-order-info">
                                         <p className="font-semibold text-gray-800">{order.itemTitle}</p>
                                         <p className="text-sm text-gray-600">

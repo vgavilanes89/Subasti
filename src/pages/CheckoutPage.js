@@ -16,7 +16,8 @@ import { getStripePromise } from '../lib/stripe';
 import { useCardConfig } from '../lib/cardProvider';
 import OnvoCardForm from '../components/OnvoCardForm';
 import { commonPaymentMethods, acceptedMethods, paymentMethodLabel, itemAcceptsMethod } from '../data/paymentMethods';
-import { toColones } from '../data/pricing';
+import { toColones, shippingTotals } from '../data/pricing';
+import ListingImage from '../components/ListingImage';
 import { useUsdRate, formatRate } from '../lib/useUsdRate';
 import ConversionWhy from '../components/ConversionWhy';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
@@ -276,12 +277,8 @@ const CheckoutPage = ({ loc }) => {
 
     const shippingByCurrency = useMemo(() => {
         if (deliveryMethod !== 'ship') return {};
-        return cartWithDetails.reduce((sums, item) => {
-            const currency = itemCurrency(item);
-            const cost = item.shippingCost || 0;
-            sums[currency] = Math.max(sums[currency] || 0, cost);
-            return sums;
-        }, {});
+        // Every line pays its own shipping, exactly as the server charges it.
+        return shippingTotals(cartWithDetails.map(item => ({ currency: itemCurrency(item), shippingCost: item.shippingCost || 0 })));
     }, [cartWithDetails, deliveryMethod]);
 
     const totalsByCurrency = useMemo(() => {
@@ -860,7 +857,7 @@ const CheckoutFormBody = (props) => {
                             {cartWithDetails.map(item => (
                                 <div key={item.id} className="flex justify-between items-center text-sm">
                                     <div className="flex items-center">
-                                        <img src={item.image} className="w-12 h-12 flex-shrink-0 object-cover rounded-md mr-3" alt={item.title}/>
+                                        <ListingImage src={item.image} width={128} className="w-12 h-12 flex-shrink-0 object-cover rounded-md mr-3" alt={item.title}/>
                                         <span>
                                             {item.title} <span className="text-gray-500">x{item.qty}</span>
                                             {item.listedUnit && <span className="block text-xs text-gray-400">{L.listedAt} {CRC(item.listedUnit, loc, 'USD')}{rate ? ` · ${formatRate(rate, loc)} ${L.perDollar}` : ''}</span>}

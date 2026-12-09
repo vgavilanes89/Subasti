@@ -3,6 +3,18 @@
 // total on the screen is exactly what the server charges.
 export const toColones = (usdAmount, rate) => Math.round(Number(usdAmount) * Number(rate));
 
+// Shipping for a whole checkout, per currency. Each cart line pays its own
+// shipping once (not per unit) and the server adds the lines up, so this must
+// add them too, or the screen would show less than is charged. `lines` are
+// { currency, shippingCost } as returned by priceLine (or the same on the cart).
+export function shippingTotals(lines) {
+    const sums = {};
+    lines.forEach(({ currency, shippingCost }) => {
+        if (shippingCost > 0) sums[currency] = (sums[currency] || 0) + shippingCost;
+    });
+    return sums;
+}
+
 // A cart line as it will be charged. `item` is the listing, `qty` how many,
 // `rate` the colones per dollar (null when unknown), `payUsd` true when the
 // buyer chose to pay this checkout in dollars (card only). Returns

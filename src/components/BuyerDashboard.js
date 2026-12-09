@@ -17,6 +17,7 @@ import { useRefreshOnNotification } from '../lib/useRefreshOnNotification';
 import { acceptedMethods } from '../data/paymentMethods';
 import OrderReview from './OrderReview';
 import { useMyReviews } from '../lib/useReviews';
+import ListingImage from './ListingImage';
 
 // Where an auction stands for this bidder. Ended auctions are judged from the
 // item's own endAt, so the badge flips the moment the clock runs out even
@@ -46,7 +47,7 @@ const BidRow = ({ entry, status, loc, L, onOpenItem }) => {
     return (
         <div className="seller-order-card buyer-order-card">
             <div className="seller-order-main">
-                <img src={item.image || PLACEHOLDER_IMG} alt="" />
+                <ListingImage src={item.image || PLACEHOLDER_IMG} width={128} />
                 <div className="seller-order-info">
                     <button type="button" onClick={() => onOpenItem(item.id)} className="buyer-order-title">
                         {item.title}
@@ -109,7 +110,7 @@ const BuyerOrderCard = ({
     return (
         <div className="seller-order-card buyer-order-card">
             <div className="seller-order-main">
-                <img src={order.image || PLACEHOLDER_IMG} alt="" />
+                <ListingImage src={order.image || PLACEHOLDER_IMG} width={128} />
                 <div className="seller-order-info">
                     <button type="button" onClick={() => onOpenItem(order.itemId)} className="buyer-order-title">
                         {order.itemTitle}

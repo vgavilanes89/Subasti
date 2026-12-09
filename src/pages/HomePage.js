@@ -17,6 +17,7 @@ import EscrowPanel from '../components/EscrowPanel';
 import CategoryTree from '../components/CategoryTree';
 import CardScroller from '../components/CardScroller';
 import PopularCategories from '../components/PopularCategories';
+import ListingImage from '../components/ListingImage';
 
 const HomePage = ({ loc, categories }) => {
   // Use global state from Contexts
@@ -153,7 +154,7 @@ const HomePage = ({ loc, categories }) => {
   const ProductCard = ({ it }) => (
     <div className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group cursor-pointer ${fitCardClass(fitFor(it))}`} onClick={() => handleOpen(it.id)}>
       <div className="relative">
-        <img src={it.image || PLACEHOLDER_IMG} alt={titleWithBrand(it, loc)} className="w-full h-48 object-cover rounded-t-lg" />
+        <ListingImage src={it.image || PLACEHOLDER_IMG} width={256} alt={titleWithBrand(it, loc)} className="w-full h-48 object-cover rounded-t-lg" />
         
         {/* Type Badge */}
         {it.saleType === 'auc' ? (

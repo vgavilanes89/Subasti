@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useHomeFilters } from '../context/HomeFilterContext';
 import NotificationBell from './NotificationBell';
 import Avatar from './Avatar';
-import logoImage from '../images/subasti-logo.png';
+import logoImage from '../images/subasti-logo-header.webp';
 
 const Header = ({ loc, setLoc }) => {
     const { user, logout } = useAuth();
@@ -36,7 +36,7 @@ const Header = ({ loc, setLoc }) => {
                 <div className="flex items-center justify-between h-16">
                     {/* Logo */}
                     <Link to="/" onClick={handleLogoClick} className="header-logo-link">
-                        <img src={logoImage} alt="Subasti" className="header-logo-img" />
+                        <img src={logoImage} alt="Subasti" className="header-logo-img" width="190" height="192" />
                     </Link>
 
                     {/* Navigation Actions */}

@@ -5,6 +5,7 @@ import { unavailableLabel } from '../lib/availability';
 import { titleWithBrand } from '../lib/itemTitle';
 import ShareButton from './ShareButton';
 import FitBadge, { useFit, fitCardClass } from './FitBadge';
+import ListingImage from './ListingImage';
 
 const ProductCard = ({ it, onOpen, loc, onToggleFav, isFav }) => {
     const L = loc === 'en'
@@ -16,7 +17,7 @@ const ProductCard = ({ it, onOpen, loc, onToggleFav, isFav }) => {
     return (
         <div className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col group ${fitCardClass(found)}`}>
             <div className="relative">
-                <img src={it.image || PLACEHOLDER_IMG} alt={titleWithBrand(it, loc)} className="w-full h-48 object-cover rounded-t-lg cursor-pointer" onClick={() => onOpen?.(it.id)} />
+                <ListingImage src={it.image || PLACEHOLDER_IMG} width={256} alt={titleWithBrand(it, loc)} className="w-full h-48 object-cover rounded-t-lg cursor-pointer" onClick={() => onOpen?.(it.id)} />
                 {gone && <span className="card-gone">{gone}</span>}
                 <FitBadge item={it} loc={loc} className="absolute bottom-2 left-2" />
                 <ShareButton item={it} loc={loc} className={`absolute right-2 ${onToggleFav && isFav ? 'top-12' : 'top-2'}`} />

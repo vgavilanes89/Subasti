@@ -3,6 +3,7 @@ import { formatMoney, PLACEHOLDER_IMG } from './Shared';
 import { fetchOffers, postOffer } from '../api/offers';
 import { useRefreshOnNotification } from '../lib/useRefreshOnNotification';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
+import ListingImage from './ListingImage';
 
 // Seller: auctions that ended without a sale, either below the reserve or with a
 // winner whose account was suspended. The seller may offer the item once, to the
@@ -95,7 +96,7 @@ const SecondChanceSection = ({ loc }) => {
                     return (
                         <div key={r.itemId} className="seller-order-card" data-item-id={r.itemId}>
                             <div className="seller-order-main">
-                                <img src={r.image || PLACEHOLDER_IMG} alt="" />
+                                <ListingImage src={r.image || PLACEHOLDER_IMG} width={128} />
                                 <div className="seller-order-info">
                                     <p className="font-semibold text-gray-800">{r.title}</p>
                                     {r.reason === 'winner_unavailable' && <p className="text-sm text-amber-700">{L.winnerGone}</p>}

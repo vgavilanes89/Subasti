@@ -1,6 +1,19 @@
 {
   "buildCommand": "npm test && npm run build",
   "outputDirectory": "build",
+  "images": {
+    "sizes": [128, 256, 384, 640, 1080],
+    "qualities": [75],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 31536000,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "*.public.blob.vercel-storage.com",
+        "pathname": "/items/**"
+      }
+    ]
+  },
   "crons": [
     {
       "path": "/api/cron/auction-results",
@@ -66,6 +79,15 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), usb=()"
+        }
+      ]
+    },
+    {
+      "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },

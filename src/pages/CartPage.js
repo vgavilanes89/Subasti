@@ -8,6 +8,7 @@ import { itemAcceptsMethod } from '../data/paymentMethods';
 import { toColones } from '../data/pricing';
 import { useUsdRate, formatRate } from '../lib/useUsdRate';
 import ConversionWhy from '../components/ConversionWhy';
+import ListingImage from '../components/ListingImage';
 
 const CartPage = ({ loc }) => {
     const { cart, cartLoading, updateQuantity, removeFromCart, setPayUsd } = useCart();
@@ -121,7 +122,7 @@ const CartPage = ({ loc }) => {
                 <div className="lg:col-span-2 bg-white p-6 rounded-lg shadow-md border space-y-4">
                     {shownLines.map(({ item, unitPrice, unit, currency, converted, canPayUsd, chosenUsd }) => (
                         <div key={item.id} className="flex flex-wrap items-center gap-4 border-b pb-4 last:border-b-0">
-                            <img src={item.image || PLACEHOLDER_IMG} alt={item.title} className="w-24 h-24 object-cover rounded-lg" />
+                            <ListingImage src={item.image || PLACEHOLDER_IMG} width={128} alt={item.title} className="w-24 h-24 object-cover rounded-lg" />
                             <div className="flex-1 min-w-[140px]">
                                 <h3 className="font-semibold text-lg">{item.title}</h3>
                                 <p className="text-sm text-gray-500">{tCategory(item.category, loc)}</p>

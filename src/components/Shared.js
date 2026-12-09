@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { unavailableLabel } from '../lib/availability';
+import ListingImage from './ListingImage';
 
 // --- Constants ---
 export const PLACEHOLDER_IMG = 'https://placehold.co/600x400/e2e8f0/e2e8f0';
@@ -95,7 +96,7 @@ export const ProfilePageItemList = ({ list, emptyMsg, onOpen, onToggleFav, isFav
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         {list.length ? list.map(it => (
             <div key={it.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 group relative">
-                <img src={it.image || PLACEHOLDER_IMG} onClick={() => onOpen(it.id)} alt={it.title} className="w-full h-24 sm:h-32 object-cover rounded-t-lg cursor-pointer" />
+                <ListingImage src={it.image || PLACEHOLDER_IMG} width={256} onClick={() => onOpen(it.id)} alt={it.title} className="w-full h-24 sm:h-32 object-cover rounded-t-lg cursor-pointer" />
                 {onToggleFav && isFav && (
                     <button onClick={(e) => { e.stopPropagation(); onToggleFav(it.id); }} className="absolute top-1 right-1 bg-white/70 backdrop-blur-sm p-1 rounded-full text-gray-600 hover:text-red-500 hover:bg-white transition-all" title={isFav(it.id) ? L.favRemove : L.favAdd}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill={isFav(it.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={isFav(it.id) ? 'text-red-500' : ''}>

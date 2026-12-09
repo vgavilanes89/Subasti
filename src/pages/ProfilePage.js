@@ -19,6 +19,7 @@ import { fetchBuyerOrders, fetchSellerOrders } from '../api/orders';
 import { fetchRecentlyViewed } from '../api/account';
 import { PLACEHOLDER_IMG, CRC, formatMoneyTotals, StatCard, ProfilePageItemList } from '../components/Shared';
 import { buyerStatusLabel, ORDER_STATUS } from '../data/escrow';
+import ListingImage from '../components/ListingImage';
 
 const NET_STATUSES = [
     ORDER_STATUS.ESCROW_HELD, ORDER_STATUS.SHIPPED, ORDER_STATUS.AWAITING_CONFIRMATION,
@@ -505,7 +506,7 @@ const ProfilePage = ({ loc }) => {
                                         className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-50 -mx-2 px-2 rounded-lg transition-colors"
                                     >
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <img src={o.image || PLACEHOLDER_IMG} alt="" className="w-12 h-12 object-cover rounded-lg flex-shrink-0" />
+                                            <ListingImage src={o.image || PLACEHOLDER_IMG} width={128} className="w-12 h-12 object-cover rounded-lg flex-shrink-0" />
                                             <div className="min-w-0">
                                                 <p className="font-semibold text-sm text-gray-800 truncate">{o.itemTitle}</p>
                                                 <p className="text-xs text-gray-500">{buyerStatusLabel(o, loc)} · {new Date(o.purchasedAt).toLocaleDateString(loc === 'en' ? 'en-US' : 'es-CR')}</p>

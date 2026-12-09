@@ -27,6 +27,7 @@ import { titleWithBrand } from '../lib/itemTitle';
 import { useUsdRate, formatRate } from '../lib/useUsdRate';
 import { toColones } from '../data/pricing';
 import ConversionWhy from '../components/ConversionWhy';
+import ListingImage from '../components/ListingImage';
 
 const ItemViewPage = ({ loc }) => {
     // 1. Get ID from URL and tools from Context
@@ -358,17 +359,17 @@ const ItemViewPage = ({ loc }) => {
                 {/* Image Gallery */}
                 <div className="md:col-span-3">
                     <div className="item-hero group">
-                        <img src={images[currentImageIndex]} alt={titleWithBrand(item, loc)} className="item-hero-img" />
+                        <ListingImage src={images[currentImageIndex]} width={640} eager alt={titleWithBrand(item, loc)} className="item-hero-img" />
                         {images.length > 1 && (
                             <div className="absolute top-1/2 w-full flex justify-between px-2 -translate-y-1/2">
-                                <button onClick={() => setCurrentImageIndex((currentImageIndex - 1 + images.length) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all">←</button>
-                                <button onClick={() => setCurrentImageIndex((currentImageIndex + 1) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all">→</button>
+                                <button onClick={() => setCurrentImageIndex((currentImageIndex - 1 + images.length) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all" aria-label={loc === 'en' ? 'Previous photo' : 'Foto anterior'}>←</button>
+                                <button onClick={() => setCurrentImageIndex((currentImageIndex + 1) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all" aria-label={loc === 'en' ? 'Next photo' : 'Foto siguiente'}>→</button>
                             </div>
                         )}
                     </div>
                     <div className="flex gap-2 overflow-x-auto">
                         {images.map((img, index) => (
-                            <img key={index} src={img} alt="thumb" onClick={() => setCurrentImageIndex(index)} className={`w-20 h-20 flex-shrink-0 object-cover rounded-md cursor-pointer border-2 ${currentImageIndex === index ? 'border-purple-600' : 'border-transparent hover:border-gray-300'}`} />
+                            <ListingImage key={index} src={img} width={128} alt={`${titleWithBrand(item, loc)} (${index + 1}/${images.length})`} onClick={() => setCurrentImageIndex(index)} className={`w-20 h-20 flex-shrink-0 object-cover rounded-md cursor-pointer border-2 ${currentImageIndex === index ? 'border-purple-600' : 'border-transparent hover:border-gray-300'}`} />
                         ))}
                     </div>
                 </div>

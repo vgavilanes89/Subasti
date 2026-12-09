@@ -3,6 +3,7 @@ import { formatMoney, PLACEHOLDER_IMG } from './Shared';
 import { fetchOffers, postOffer } from '../api/offers';
 import { useRefreshOnNotification } from '../lib/useRefreshOnNotification';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
+import ListingImage from './ListingImage';
 
 // Buyer: second-chance offers waiting for an answer (the seller's offer after an
 // auction ended below its reserve).
@@ -79,7 +80,7 @@ const BuyerOffersSection = ({ loc, onAccepted }) => {
                     return (
                         <div key={o.id} className="seller-order-card buyer-order-card" data-offer-id={o.id}>
                             <div className="seller-order-main">
-                                <img src={o.image || PLACEHOLDER_IMG} alt="" />
+                                <ListingImage src={o.image || PLACEHOLDER_IMG} width={128} />
                                 <div className="seller-order-info">
                                     <p className="font-semibold text-gray-800">{o.title}</p>
                                     <p className="text-sm text-gray-700">
