@@ -22,5 +22,8 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: 'User not found' });
   }
   const business = await loadBusiness(sql, id);
-  return res.status(200).json({ ...toPublicProfile(rows[0]), business: business ? toPublicBusiness(business) : null });
+  // Sales that went all the way through (the buyer was satisfied or the
+  // protection window ended), not ones still in progress or refunded.
+  const [{ n: salesCount }] = await sql`SELECT COUNT(*)::int AS n FROM orders WHERE seller_id = ${id} AND status = 'completed'`;
+  return res.status(200).json({ ...toPublicProfile(rows[0], { salesCount }), business: business ? toPublicBusiness(business) : null });
 }

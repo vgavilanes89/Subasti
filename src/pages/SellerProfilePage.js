@@ -9,6 +9,7 @@ import { removeReview } from '../api/reviews';
 import ProductCard from '../components/ProductCard';
 import Avatar from '../components/Avatar';
 import ReportButton from '../components/ReportButton';
+import { IdVerifiedBadge, SellerFacts } from '../components/SellerTrust';
 import BusinessBadge from '../components/BusinessBadge';
 import { displayName } from '../data/business';
 import NotFoundPage from './NotFoundPage';
@@ -145,7 +146,11 @@ const SellerProfilePage = ({ loc }) => {
                     <Avatar name={displayName(seller)} src={seller.avatarUrl} size={72} />
                     <div className="min-w-0">
                         <h1 className="text-3xl font-bold break-words">{business ? business.name : (loc === 'en' ? `${seller.profileName}${L.title}` : `${L.title} ${seller.profileName}`)}</h1>
-                        {business && <BusinessBadge person={seller} loc={loc} className="mt-1" />}
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                            {business && <BusinessBadge person={seller} loc={loc} />}
+                            <IdVerifiedBadge person={seller} loc={loc} />
+                        </div>
+                        <SellerFacts person={seller} loc={loc} className="mt-1" />
                     </div>
                 </div>
                 {business && (

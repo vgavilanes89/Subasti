@@ -23,6 +23,9 @@ export function toPublicUser(row) {
     returnPolicy: row.return_policy,
     avatarUrl: row.avatar_url || null,
     createdAt: row.created_at ? new Date(row.created_at).getTime() : null,
+    // Whether (and when) someone confirmed this person's identity.
+    idVerified: Boolean(row.id_verified_at),
+    idVerifiedAt: row.id_verified_at ? new Date(row.id_verified_at).getTime() : null,
     savedAddresses: [],
     savedPayments: [],
     reviews: [],
@@ -33,7 +36,10 @@ export function toPublicUser(row) {
 // login/me/signup), this is served to ANY visitor looking at a seller's item
 // or profile page — so it excludes cedula, email, phone and account number.
 // returnPolicy is included on purpose: it's meant for buyers to read.
-export function toPublicProfile(row) {
+// `salesCount` (finished sales) is counted by the caller. The trust signals
+// buyers see: how long they have been here, how many sales they have completed,
+// and whether their identity was confirmed.
+export function toPublicProfile(row, { salesCount = 0 } = {}) {
   return {
     id: String(row.id),
     profileName: row.profile_name,
@@ -42,6 +48,9 @@ export function toPublicProfile(row) {
     isAdmin: row.is_admin,
     returnPolicy: row.return_policy,
     avatarUrl: row.avatar_url || null,
+    memberSince: row.created_at ? new Date(row.created_at).getTime() : null,
+    salesCount,
+    idVerified: Boolean(row.id_verified_at),
     reviews: [],
   };
 }

@@ -35,6 +35,7 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState('');
     const [businessBusy, setBusinessBusy] = useState(false);
+    const [idBusy, setIdBusy] = useState(false);
 
     const L = loc === 'en' ? {
         profile: 'Profile', edit: 'Edit', cancel: 'Cancel', save: 'Save Changes', saving: 'Saving…',
@@ -51,6 +52,9 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
         price: 'Price', winning: 'Winning', outbid: 'Outbid', ended: 'Ended',
         noData: 'None yet.', loading: 'Loading…', close: 'Close',
         joined: 'Joined',
+        idVerified: 'ID verified', idNotVerified: 'ID not verified', markVerified: 'Mark ID verified', unmarkVerified: 'Remove ID verified',
+        confirmMarkVerified: 'Confirm you have checked this person\'s identity. Buyers will see an "ID verified" badge next to their name.',
+        confirmUnmarkVerified: 'Remove the "ID verified" badge from this account?', idFailed: 'Could not change the ID status.',
         business: 'Business account', registeredAs: 'Registered as', removeBusiness: 'Remove business label', restoreBusiness: 'Restore business label',
         confirmRemoveBusiness: 'Take the business label away from this account? Its listings are not affected, and the company number stays reserved.',
         businessRemoved: 'Removed', businessActive: 'Active', businessFailed: 'Could not change the business.',
@@ -69,6 +73,9 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
         price: 'Precio', winning: 'Ganando', outbid: 'Superado', ended: 'Terminada',
         noData: 'Aún no hay nada.', loading: 'Cargando…', close: 'Cerrar',
         joined: 'Se unió',
+        idVerified: 'ID verificada', idNotVerified: 'ID sin verificar', markVerified: 'Marcar ID verificada', unmarkVerified: 'Quitar ID verificada',
+        confirmMarkVerified: 'Confirma que revisaste la identidad de esta persona. Los compradores verán una insignia "ID verificada" junto a su nombre.',
+        confirmUnmarkVerified: '¿Quitar la insignia "ID verificada" de esta cuenta?', idFailed: 'No se pudo cambiar el estado de la ID.',
         business: 'Cuenta de empresa', registeredAs: 'Inscrita como', removeBusiness: 'Quitar etiqueta de empresa', restoreBusiness: 'Restaurar etiqueta de empresa',
         confirmRemoveBusiness: '¿Quitar la etiqueta de empresa de esta cuenta? Sus artículos no se ven afectados y la cédula jurídica queda reservada.',
         businessRemoved: 'Quitada', businessActive: 'Activa', businessFailed: 'No se pudo cambiar la empresa.',
@@ -90,6 +97,26 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
             setError(L.businessFailed);
         } finally {
             setBusinessBusy(false);
+        }
+    };
+
+    const handleIdVerified = async (verified) => {
+        if (!window.confirm(verified ? L.confirmMarkVerified : L.confirmUnmarkVerified)) return;
+        setIdBusy(true);
+        try {
+            const res = await fetch('/api/admin/update-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, action: 'setIdVerified', verified }),
+            });
+            if (!res.ok) throw new Error('ID_FAILED');
+            const body = await res.json();
+            setData((prev) => (prev ? { ...prev, profile: body } : prev));
+            onUserUpdated?.(body);
+        } catch {
+            setSaveError(L.idFailed);
+        } finally {
+            setIdBusy(false);
         }
     };
 
@@ -234,6 +261,16 @@ const AdminUserDetailModal = ({ userId, loc, onClose, onUserUpdated }) => {
                                     {field('phone', L.phone)}
                                     {field('province', L.province)}
                                     {field('city', L.city)}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 mt-3">
+                                    <span className={`text-sm font-semibold ${data.profile.idVerified ? 'text-green-700' : 'text-gray-500'}`}>
+                                        {data.profile.idVerified ? `✓ ${L.idVerified}` : L.idNotVerified}
+                                    </span>
+                                    {mayEdit(data.profile) && (
+                                        <button type="button" disabled={idBusy} onClick={() => handleIdVerified(!data.profile.idVerified)} className="text-sm font-medium text-purple-600 hover:underline disabled:opacity-60">
+                                            {data.profile.idVerified ? L.unmarkVerified : L.markVerified}
+                                        </button>
+                                    )}
                                 </div>
                                 {!editing && (
                                     <p className="text-xs text-gray-400 mt-3">{L.joined}: {data.profile.createdAt ? new Date(data.profile.createdAt).toLocaleDateString() : '—'}</p>

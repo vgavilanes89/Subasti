@@ -64,6 +64,9 @@ export async function createAccountFromRequest(sql, row) {
         VALUES (${generateAccountNumber()}, ${`EXT-${row.document_country}-${row.document_number}`}, ${row.real_name}, ${row.profile_name}, ${row.email},
                 ${row.password_hash}, ${row.country_code}, ${row.phone}, ${row.residence_country}, ${row.city})
         RETURNING *`;
+      // Approval means an admin reviewed the passport or document.
+      await sql`UPDATE users SET id_verified_at = now() WHERE id = ${rows[0].id}`
+        .catch((err) => console.error('Could not record identity check:', err.message));
       return rows[0];
     } catch (err) {
       if (err.code === UNIQUE_VIOLATION && String(err.constraint || '').includes('account_number')) continue;

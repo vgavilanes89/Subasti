@@ -67,6 +67,11 @@ export default async function handler(req, res) {
         // columns exist, see sql/024_terms_acceptance.sql).
         await sql`UPDATE users SET terms_accepted_at = now(), terms_version = ${TERMS_VERSION} WHERE id = ${rows[0].id}`
           .catch((err) => console.error('Could not record terms acceptance:', err.message));
+        // The cédula was checked against the registry above, so the identity is
+        // confirmed. Same care: never lose an account over it.
+        await sql`UPDATE users SET id_verified_at = now() WHERE id = ${rows[0].id}`
+          .then(() => { user.idVerified = true; })
+          .catch((err) => console.error('Could not record identity check:', err.message));
         if (confirmationOn()) {
           // The account is made either way; the banner offers to send the link again.
           try {

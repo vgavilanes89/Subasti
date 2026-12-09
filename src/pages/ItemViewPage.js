@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useItems } from '../context/ItemsContext';
 import { useReviews } from '../lib/useReviews';
 import { useCart } from '../context/CartContext';
@@ -10,6 +10,7 @@ import { getAttributeFields, fieldLabel, optionLabel } from '../data/categoryAtt
 import { getMinBid, fetchItem } from '../api/items';
 import { useMessages } from '../context/MessagesContext';
 import ChatPanel from '../components/ChatPanel';
+import { IdVerifiedBadge, SellerFacts } from '../components/SellerTrust';
 import EscrowPanel from '../components/EscrowPanel';
 import Avatar from '../components/Avatar';
 import { acceptedMethods, paymentMethodLabel } from '../data/paymentMethods';
@@ -206,7 +207,9 @@ const ItemViewPage = ({ loc }) => {
         yourListingNotice: "This is your listing, so you can't bid on it or buy it.",
         itemNumber: 'Item Number',
         returnPolicy: 'Return Policy',
-        noReturnPolicy: 'This seller has not specified a return policy.',
+        noReturnPolicy: 'This seller has not set their own return policy.',
+        escrowProtection: 'Your payment is held by Subasti until you receive the item. If it is not as described, you can file a claim within 48 hours of receiving it.',
+        howClaimsWork: 'How claims work',
     } : {
         back: 'Atrás', 
         add: 'Agregar al carrito', 
@@ -261,7 +264,9 @@ const ItemViewPage = ({ loc }) => {
         yourListingNotice: 'Esta es tu publicación, así que no puedes pujar ni comprarla.',
         itemNumber: 'Número de Artículo',
         returnPolicy: 'Política de Devoluciones',
-        noReturnPolicy: 'Este vendedor no ha especificado una política de devoluciones.',
+        noReturnPolicy: 'Este vendedor no ha definido su propia política de devoluciones.',
+        escrowProtection: 'Subasti retiene tu pago hasta que recibas el artículo. Si no es como se describió, puedes presentar un reclamo dentro de 48 horas de recibirlo.',
+        howClaimsWork: 'Cómo funcionan los reclamos',
     };
 
     const currency = itemCurrency(item);
@@ -488,6 +493,7 @@ const ItemViewPage = ({ loc }) => {
                                     <Avatar name={displayName(seller)} src={seller.avatarUrl} size={28} />
                                     <button onClick={() => handleSellerClick(seller.id)} className="tap-target text-purple-600 hover:underline font-semibold">{displayName(seller)}</button>
                                     <BusinessBadge person={seller} loc={loc} />
+                                    <IdVerifiedBadge person={seller} loc={loc} />
                                     {averageRating > 0 && (
                                         <span className="inline-flex items-center">
                                             <StarRating rating={averageRating} />
@@ -495,6 +501,7 @@ const ItemViewPage = ({ loc }) => {
                                         </span>
                                     )}
                                 </p>
+                                <SellerFacts person={seller} loc={loc} className="mt-1" />
                                 {user?.id !== item.sellerId && (
                                     <button
                                         type="button"
@@ -507,7 +514,14 @@ const ItemViewPage = ({ loc }) => {
                                 )}
                                 <div className="border-t mt-4 pt-4">
                                     <h4 className="font-bold text-sm text-gray-700 mb-1">{L.returnPolicy}</h4>
-                                    <p className="text-sm text-gray-600">{seller.returnPolicy || L.noReturnPolicy}</p>
+                                    {seller.returnPolicy ? (
+                                        <p className="text-sm text-gray-600 whitespace-pre-line break-words">{seller.returnPolicy}</p>
+                                    ) : (
+                                        <p className="text-sm text-gray-600">
+                                            {L.noReturnPolicy} {L.escrowProtection}{' '}
+                                            <Link to="/help#help-esc-claim" className="text-purple-600 hover:underline">{L.howClaimsWork}</Link>
+                                        </p>
+                                    )}
                                 </div>
                                 {user?.id !== item.sellerId && (
                                     <div className="border-t mt-4 pt-3">

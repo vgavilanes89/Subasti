@@ -26,6 +26,20 @@ export default async function handler(req, res) {
   if (guardTarget && !mayManageAccount(admin, guardTarget)) {
     return res.status(403).json({ error: 'STAFF_ACCOUNT' });
   }
+
+  // Marking (or unmarking) that someone's identity has been checked. Shown to
+  // buyers as the "ID verified" badge, so it is for an admin who has checked.
+  if (body.action === 'setIdVerified') {
+    if (!guardTarget) return res.status(404).json({ error: 'User not found' });
+    const verified = body.verified === true;
+    const rows = await getSql()`
+      UPDATE users SET
+        id_verified_at = CASE WHEN ${verified}::boolean THEN now() ELSE NULL END,
+        id_verified_by = CASE WHEN ${verified}::boolean THEN ${String(admin.id)}::text ELSE NULL END
+      WHERE id::text = ${targetId}
+      RETURNING *`;
+    return res.status(200).json(toPublicUser(rows[0]));
+  }
   const fields = parseSignupInput(body);
   const validationError = validateProfileFields(fields);
   if (validationError) {

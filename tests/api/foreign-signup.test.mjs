@@ -101,6 +101,7 @@ test('approving creates the account from the request', async () => {
   assert.equal(user.city, 'Madrid');
   assert.equal(user.country_code, '+34');
   assert.ok(user.terms_accepted_at);
+  assert.ok(user.id_verified_at, 'an admin reviewed the document, so the identity is confirmed');
   assert.equal((await sql`SELECT status, user_id FROM signup_requests WHERE id = ${row.id}`)[0].user_id, String(user.id));
 
   const session = await login('lucia@example.test', PASSWORD);
