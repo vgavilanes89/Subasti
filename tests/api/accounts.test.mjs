@@ -110,3 +110,13 @@ test('with email confirmation on, a new account can only browse until it confirm
   const existing = await makeUser();
   assert.equal((await call('items/create', { as: existing, body: listingForm() })).status, 201, 'older accounts are not asked');
 });
+
+test('auth/me answers null, not an error, when nobody is signed in', async () => {
+  const anon = await call('auth/me');
+  assert.equal(anon.status, 200);
+  assert.equal(anon.body, null);
+  const user = await makeUser();
+  const me = await call('auth/me', { as: user });
+  assert.equal(me.status, 200);
+  assert.equal(me.body.id, user.id);
+});

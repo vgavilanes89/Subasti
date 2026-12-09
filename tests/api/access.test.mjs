@@ -18,6 +18,7 @@ const PUBLIC = {
   'auth/login': ['POST'], // signing in
   'auth/signup': ['POST'],
   'signup-request': ['GET', 'POST'], // sign-up without a cédula (bot check, limits, nothing is created until an admin approves)
+  'auth/me': ['GET'], // asked on every page load: answers null when nobody is signed in
   'auth/logout': ['POST'],
   'auth/forgot-password': ['POST'],
   'auth/reset-password': ['POST'], // needs the emailed token

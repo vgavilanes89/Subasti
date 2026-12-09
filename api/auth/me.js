@@ -3,6 +3,9 @@ import { getUserIdFromRequest, clearSessionCookie, createSessionToken, setSessio
 import { toPublicUser } from '../_lib/users.js';
 import { toPublicBusiness, loadBusiness } from '../_lib/business.js';
 
+// Asked on every page load, signed in or not. Someone who is not signed in is
+// a normal answer (null), not an error, so visitors don't see a failed request
+// in their browser console.
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -11,18 +14,18 @@ export default async function handler(req, res) {
 
   const userId = getUserIdFromRequest(req);
   if (!userId) {
-    return res.status(401).json({ error: 'Not authenticated' });
+    return res.status(200).json(null);
   }
 
   try {
     const sql = getSql();
     const rows = await sql`SELECT * FROM users WHERE id = ${userId}`;
     if (!rows[0]) {
-      return res.status(401).json({ error: 'Not authenticated' });
+      return res.status(200).json(null);
     }
     if (rows[0].is_suspended) {
       clearSessionCookie(res);
-      return res.status(401).json({ error: 'Not authenticated' });
+      return res.status(200).json(null);
     }
     // Called when the app loads, which is the user opening the site — renew.
     setSessionCookie(res, createSessionToken(String(rows[0].id)));

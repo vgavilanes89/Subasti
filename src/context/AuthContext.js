@@ -118,6 +118,7 @@ export const AuthProvider = ({ children }) => {
             const res = await fetch('/api/auth/me');
             if (!res.ok) return;
             const fresh = await res.json();
+            if (!fresh) return; // answered "nobody": keep what we have, as with any failed refresh
             setUser(current => (JSON.stringify(current) === JSON.stringify(fresh) ? current : fresh));
             setUsersMap(prev => ({ ...prev, [fresh.id]: fresh }));
         } catch { /* keep what we have */ }
