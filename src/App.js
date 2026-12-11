@@ -14,6 +14,8 @@ import { ShareProvider } from './context/ShareContext';
 // 2. Import Layout Components
 import Header from './components/Header';
 import WelcomeBanner from './components/WelcomeBanner';
+import SocialIcons from './components/SocialIcons';
+import WhatsAppButton from './components/WhatsAppButton';
 
 // 3. Import Pages
 import HomePage from './pages/HomePage';
@@ -200,11 +202,13 @@ function App() {
                     </ul>
                   </div>
                 </div>
-                <div className="mt-8 pt-8 border-t border-gray-700 text-center text-sm text-gray-400">
-                  &copy; {new Date().getFullYear()} Subasti. {L.rights}
+                <div className="mt-8 pt-8 border-t border-gray-700 flex flex-col items-center gap-4">
+                  <SocialIcons loc={loc} />
+                  <p className="text-center text-sm text-gray-400">&copy; {new Date().getFullYear()} Subasti. {L.rights}</p>
                 </div>
               </div>
             </footer>
+            <WhatsAppButton loc={loc} />
             </div>
           </ShareProvider>
           </HomeFilterProvider>

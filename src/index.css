@@ -2551,3 +2551,28 @@ code {
   color: #166534;
   font-size: 0.8125rem;
 }
+
+/* WhatsApp chat button, bottom corner of every page (shown once a number is set). */
+.whatsapp-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.whatsapp-fab:hover {
+  transform: scale(1.06);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+@media (max-width: 640px) {
+  .whatsapp-fab { right: 0.75rem; bottom: 0.75rem; width: 3.25rem; height: 3.25rem; }
+}
