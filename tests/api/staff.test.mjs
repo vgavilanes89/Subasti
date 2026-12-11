@@ -120,3 +120,74 @@ test('alerts about money go to the staff who handle it', async () => {
   assert.equal(await got(accounting), 1);
   assert.equal(await got(sales), 0);
 });
+
+// ---- details kept about each staff member ----
+const details = { jobTitle: 'Support lead', department: 'Operations', startDate: '2026-03-02', notes: 'Works the evening shift.' };
+const staffList = async (who) => (await call('admin/staff', { as: who })).body.staff;
+
+test('a staff account is created with job title, department, start date and notes, and the list shows them with the phone and cédula', async () => {
+  const owner = await makeUser({ admin: true });
+  const res = await call('admin/create-user', {
+    as: owner,
+    body: { cedula: '300000777', realName: 'Ana Mora', profileName: 'AnaM', email: 'ana@subasti.test', password: PASSWORD, countryCode: '+506', phone: '71234567', province: 'Heredia', city: 'Heredia', staffRole: 'customer_service', ...details },
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const person = (await staffList(owner)).find((p) => p.email === 'ana@subasti.test');
+  assert.equal(person.jobTitle, 'Support lead');
+  assert.equal(person.department, 'Operations');
+  assert.equal(person.startDate, '2026-03-02');
+  assert.equal(person.notes, 'Works the evening shift.');
+  assert.equal(person.phone, '71234567');
+  assert.equal(person.cedula, '300000777');
+});
+
+test('the notes and job details reach nobody but those who manage staff', async () => {
+  const owner = await makeUser({ admin: true });
+  const hired = await call('admin/create-user', {
+    as: owner,
+    body: { cedula: '300000778', realName: 'Beto Rojas', profileName: 'BetoR', email: 'beto@subasti.test', password: PASSWORD, countryCode: '+506', phone: '71234568', province: 'Cartago', city: 'Cartago', staffRole: 'customer_service', ...details },
+  });
+  const person = { id: hired.body.id };
+  for (const body of [hired.body, (await call('users/get', { query: { id: person.id } })).body, (await call('admin/user-detail', { as: owner, query: { id: person.id } })).body.profile]) {
+    const text = JSON.stringify(body);
+    assert.equal(text.includes('evening shift'), false);
+    assert.equal(text.includes('Support lead'), false);
+  }
+  // a support agent has no 'staff' permission, so no list at all
+  assert.equal((await call('admin/staff', { as: person })).status, 403);
+});
+
+test('details can be changed later, cleared, and are checked', async () => {
+  const owner = await makeUser({ admin: true });
+  const hired = await hire(owner, 'customer_service');
+  const person = asUser(hired);
+  const edit = (body) => call('admin/staff', { as: owner, body: { action: 'details', userId: person.id, ...body } });
+
+  assert.equal((await edit(details)).status, 200);
+  assert.equal((await staffList(owner)).find((p) => p.id === person.id).department, 'Operations');
+
+  assert.equal((await edit({ jobTitle: '  ', department: '', startDate: '', notes: '' })).status, 200);
+  const cleared = (await staffList(owner)).find((p) => p.id === person.id);
+  assert.deepEqual([cleared.jobTitle, cleared.department, cleared.startDate, cleared.notes], ['', '', '', '']);
+
+  assert.equal((await edit({ startDate: '2026-02-31' })).body.error, 'INVALID_START_DATE');
+  assert.equal((await edit({ startDate: 'tomorrow' })).body.error, 'INVALID_START_DATE');
+  assert.equal((await edit({ notes: 'x'.repeat(5000), jobTitle: 'y'.repeat(500) })).status, 200);
+  const trimmed = (await staffList(owner)).find((p) => p.id === person.id);
+  assert.equal(trimmed.notes.length, 2000);
+  assert.equal(trimmed.jobTitle.length, 100);
+});
+
+test('details are for staff only, need the staff permission, and an owner is only changed by an owner', async () => {
+  const owner = await makeUser({ admin: true });
+  const customer = await makeUser();
+  assert.equal((await call('admin/staff', { as: owner, body: { action: 'details', userId: customer.id, ...details } })).body.error, 'NOT_STAFF');
+
+  const support = asUser(await hire(owner, 'customer_service'));
+  assert.equal((await call('admin/staff', { as: support, body: { action: 'details', userId: owner.id, ...details } })).status, 403, 'no staff permission');
+
+  const director = asUser(await hire(owner, 'operations_director'));
+  const res = await call('admin/staff', { as: director, body: { action: 'details', userId: owner.id, ...details } });
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error, 'OWNER_ONLY');
+});

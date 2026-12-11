@@ -26,6 +26,28 @@ export function resolveGrant(admin, role, permissions) {
   return { role, permissions: wanted };
 }
 
+// What admins keep about a staff member besides their account details. Returns
+// { jobTitle, department, startDate, notes } (empty ones as null) or { error }.
+export function parseStaffDetails(body) {
+  const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '') || null;
+  const rawDate = typeof body.startDate === 'string' ? body.startDate.trim() : '';
+  let startDate = null;
+  if (rawDate) {
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(`${rawDate}T00:00:00Z`) : null;
+    if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== rawDate) return { error: 'INVALID_START_DATE' };
+    startDate = rawDate;
+  }
+  return { jobTitle: text(body.jobTitle, 100), department: text(body.department, 100), startDate, notes: text(body.notes, 2000) };
+}
+
+// The details as the Staff list shows them.
+export const staffDetailsOf = (row) => ({
+  jobTitle: row.job_title || '',
+  department: row.department || '',
+  startDate: row.staff_start_date ? new Date(row.staff_start_date).toISOString().slice(0, 10) : '',
+  notes: row.staff_notes || '',
+});
+
 // May `admin` change or remove `target`'s staff access at all?
 export async function checkTarget(sql, admin, target) {
   if (!target) return 'USER_NOT_FOUND';

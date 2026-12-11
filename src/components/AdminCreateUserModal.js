@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PasswordInput from './PasswordInput';
 import StaffRolePicker from './StaffRolePicker';
+import StaffDetailsFields, { EMPTY_STAFF_DETAILS } from './StaffDetailsFields';
 import { useAuth } from '../context/AuthContext';
 import { can, roleByKey, permissionsOf } from '../data/staffRoles';
 
@@ -21,18 +22,19 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated, staffMode = false }) =>
         role: 'customer_service',
         permissions: roleByKey('customer_service').permissions.filter((p) => permissionsOf(me).includes(p)),
     }));
+    const [details, setDetails] = useState(EMPTY_STAFF_DETAILS);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
     const L = loc === 'en' ? {
         title: 'Add User', save: 'Create User', saving: 'Creating…', cancel: 'Cancel',
         profileName: 'Profile Name', realName: 'Full Name', email: 'Email', cedula: 'Cédula',
-        countryCode: 'Country Code', phone: 'Phone', province: 'Province', city: 'City',
+        countryCode: 'Country Code', phone: 'Phone', cell: 'Cell number', province: 'Province', city: 'City',
         password: 'Password', isStaff: 'This person works for Subasti (staff account)', staffTitle: 'New staff account', createFailed: 'Could not create user.',
     } : {
         title: 'Agregar Usuario', save: 'Crear Usuario', saving: 'Creando…', cancel: 'Cancelar',
         profileName: 'Nombre de Perfil', realName: 'Nombre Completo', email: 'Correo', cedula: 'Cédula',
-        countryCode: 'Código de País', phone: 'Teléfono', province: 'Provincia', city: 'Ciudad',
+        countryCode: 'Código de País', phone: 'Teléfono', cell: 'Celular', province: 'Provincia', city: 'Ciudad',
         password: 'Contraseña', isStaff: 'Esta persona trabaja para Subasti (cuenta de personal)', staffTitle: 'Nueva cuenta de personal', createFailed: 'No se pudo crear el usuario.',
     };
 
@@ -49,7 +51,7 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated, staffMode = false }) =>
             const res = await fetch('/api/admin/create-user', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(isStaff ? { ...form, staffRole: access.role, permissions: access.permissions } : form),
+                body: JSON.stringify(isStaff ? { ...form, ...details, staffRole: access.role, permissions: access.permissions } : form),
             });
             const body = await res.json();
             if (!res.ok) throw new Error(body.error || L.createFailed);
@@ -96,7 +98,7 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated, staffMode = false }) =>
                             <input type="text" value={form.countryCode} onChange={set('countryCode')} className="w-full p-2 border rounded-lg text-sm" required />
                         </div>
                         <div className="col-span-2">
-                            <label className="text-xs font-semibold text-gray-500 block mb-1">{L.phone}</label>
+                            <label className="text-xs font-semibold text-gray-500 block mb-1">{staffMode ? L.cell : L.phone}</label>
                             <input type="text" value={form.phone} onChange={set('phone')} className="w-full p-2 border rounded-lg text-sm" required />
                         </div>
                     </div>
@@ -121,9 +123,12 @@ const AdminCreateUserModal = ({ loc, onClose, onCreated, staffMode = false }) =>
                         </label>
                     )}
                     {isStaff && canManageStaff && (
-                        <div className="border rounded-lg p-3 bg-gray-50">
-                            <StaffRolePicker loc={loc} me={me} role={access.role} permissions={access.permissions} onChange={setAccess} />
-                        </div>
+                        <>
+                            <div className="border rounded-lg p-3 bg-gray-50">
+                                <StaffRolePicker loc={loc} me={me} role={access.role} permissions={access.permissions} onChange={setAccess} />
+                            </div>
+                            <StaffDetailsFields loc={loc} value={details} onChange={setDetails} />
+                        </>
                     )}
 
                     {error && <p className="text-sm text-red-500">{error}</p>}

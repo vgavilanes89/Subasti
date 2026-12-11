@@ -3,11 +3,13 @@
 //   POST { action: 'set', userId | email, role, permissions }
 //        gives an existing account staff access, or changes it
 //   POST { action: 'remove', userId } -> takes staff access away (the account stays)
+//   POST { action: 'details', userId, jobTitle, department, startDate, notes }
+//        the details kept about a staff member
 // New people are created with api/admin/create-user (staffRole, permissions).
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { toPublicUser } from '../_lib/users.js';
-import { resolveGrant, checkTarget, isLastOwner, logStaffEvent } from '../_lib/staff.js';
+import { resolveGrant, checkTarget, isLastOwner, logStaffEvent, parseStaffDetails, staffDetailsOf } from '../_lib/staff.js';
 import { createNotification } from '../_lib/notify.js';
 import { roleByKey } from '../../src/data/staffRoles.js';
 
@@ -21,7 +23,7 @@ const listStaff = async (sql) => {
     ORDER BY e.created_at DESC LIMIT 50
   `;
   return {
-    staff: staff.map(toPublicUser),
+    staff: staff.map((row) => ({ ...toPublicUser(row), ...staffDetailsOf(row) })),
     events: events.map((e) => ({
       id: String(e.id),
       userId: e.user_id,
@@ -54,6 +56,23 @@ export default async function handler(req, res) {
   } else if (typeof body.email === 'string' && body.email.trim()) {
     target = (await sql`SELECT * FROM users WHERE lower(email) = ${body.email.trim().toLowerCase()}`)[0] || null;
   }
+  // Details (job title, department, start date, notes) may be edited on
+  // yourself too; only the owner rule applies, since they are not access.
+  if (body.action === 'details') {
+    if (!target) return res.status(404).json({ error: 'USER_NOT_FOUND' });
+    if (!target.is_admin) return res.status(409).json({ error: 'NOT_STAFF' });
+    const ownerRow = !target.staff_role || target.staff_role === 'owner';
+    const adminIsOwner = !admin.staff_role || admin.staff_role === 'owner';
+    if (ownerRow && !adminIsOwner) return res.status(403).json({ error: 'OWNER_ONLY' });
+    const details = parseStaffDetails(body);
+    if (details.error) return res.status(400).json({ error: details.error });
+    await sql`
+      UPDATE users SET job_title = ${details.jobTitle}, department = ${details.department},
+        staff_start_date = ${details.startDate}, staff_notes = ${details.notes}
+      WHERE id = ${target.id}`;
+    return res.status(200).json(await listStaff(sql));
+  }
+
   const targetProblem = await checkTarget(sql, admin, target);
   if (targetProblem) return res.status(targetProblem === 'USER_NOT_FOUND' ? 404 : 403).json({ error: targetProblem });
 

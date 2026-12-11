@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { ROLES, PERMISSIONS, roleByKey, staffRoleOf, permissionsOf } from '../data/staffRoles';
 import StaffRolePicker from './StaffRolePicker';
 import AdminCreateUserModal from './AdminCreateUserModal';
+import StaffDetailsFields from './StaffDetailsFields';
 
 // Admin panel → Staff: the people who work for Subasti, their roles and what
 // they may do. Needs the 'staff' permission (the server checks it too).
@@ -16,6 +17,7 @@ const ERRORS = {
         USER_SUSPENDED: 'That account is suspended.',
         NO_PERMISSIONS: 'Tick at least one permission.',
         NOT_STAFF: 'That account is not staff.',
+        INVALID_START_DATE: 'That start date is not valid.',
     },
     es: {
         OWNER_ONLY: 'Solo un propietario puede hacer eso a un propietario.',
@@ -26,6 +28,7 @@ const ERRORS = {
         USER_SUSPENDED: 'Esa cuenta está suspendida.',
         NO_PERMISSIONS: 'Marca al menos un permiso.',
         NOT_STAFF: 'Esa cuenta no es del personal.',
+        INVALID_START_DATE: 'Esa fecha de inicio no es válida.',
     },
 };
 
@@ -40,6 +43,8 @@ const AdminStaff = ({ loc }) => {
     const [editingId, setEditingId] = useState(null);
     const [draft, setDraft] = useState({ role: 'customer_service', permissions: [] });
     const [adding, setAdding] = useState(false);
+    const [detailsId, setDetailsId] = useState(null);
+    const [detailsDraft, setDetailsDraft] = useState({ jobTitle: '', department: '', startDate: '', notes: '' });
     const [existing, setExisting] = useState({ email: '', role: 'customer_service', permissions: roleByKey('customer_service').permissions });
     const [showGuide, setShowGuide] = useState(false);
 
@@ -50,6 +55,7 @@ const AdminStaff = ({ loc }) => {
         confirmRemove: (name) => `Remove ${name}'s staff access? Their account stays, as a regular account.`, you: 'you',
         guide: 'What each role can do', history: 'Recent changes', loading: 'Loading…', failed: 'Something went wrong. Try again.',
         actions: { added: 'given access as', changed: 'changed to', removed: 'access removed' }, by: 'by', suspended: 'suspended',
+        cell: 'Cell', cedula: 'Cédula', startedOn: 'Started', editDetails: 'Edit details', noDetails: 'No job details yet.', notes: 'Notes',
     } : {
         title: 'Personal', intro: 'Las personas que trabajan para Subasti y lo que cada una puede hacer en el panel. Cada acción también se verifica en el servidor.',
         newHire: 'Crear cuenta de personal', existingTitle: 'Dar acceso de personal a una cuenta existente', email: 'Correo de su cuenta', give: 'Dar acceso',
@@ -57,6 +63,7 @@ const AdminStaff = ({ loc }) => {
         confirmRemove: (name) => `¿Quitar el acceso de personal de ${name}? Su cuenta se mantiene, como cuenta normal.`, you: 'tú',
         guide: 'Qué puede hacer cada rol', history: 'Cambios recientes', loading: 'Cargando…', failed: 'Algo salió mal. Inténtalo de nuevo.',
         actions: { added: 'recibió acceso como', changed: 'cambió a', removed: 'acceso retirado' }, by: 'por', suspended: 'suspendida',
+        cell: 'Celular', cedula: 'Cédula', startedOn: 'Inicio', editDetails: 'Editar datos', noDetails: 'Aún sin datos del puesto.', notes: 'Notas',
     };
     const errorText = (code) => ERRORS[lang][code] || L.failed;
     const roleLabel = (key) => (roleByKey(key) ? roleByKey(key).label[lang] : key);
@@ -95,6 +102,11 @@ const AdminStaff = ({ loc }) => {
     };
 
     const mayChange = (person) => person.id !== me.id && (iAmOwner || person.staffRole !== 'owner');
+    const startDetails = (person) => {
+        setDetailsId(person.id);
+        setDetailsDraft({ jobTitle: person.jobTitle || '', department: person.department || '', startDate: person.startDate || '', notes: person.notes || '' });
+    };
+    const mayEditDetails = (person) => iAmOwner || person.staffRole !== 'owner';
     const startEdit = (person) => { setEditingId(person.id); setDraft({ role: person.staffRole, permissions: person.permissions || [] }); };
 
     return (
@@ -144,9 +156,28 @@ const AdminStaff = ({ loc }) => {
                                             {person.isSuspended && <span className="ml-2 text-xs font-semibold text-red-600 uppercase">{L.suspended}</span>}
                                         </p>
                                         <p className="text-sm text-gray-500">{person.email} · @{person.profileName}</p>
+                                        <p className="text-sm text-gray-500">
+                                            {L.cell}: {person.countryCode} {person.phone} · {L.cedula}: {person.cedula}
+                                        </p>
+                                        {(person.jobTitle || person.department || person.startDate) ? (
+                                            <p className="text-sm text-gray-700">
+                                                {[person.jobTitle, person.department].filter(Boolean).join(' · ')}
+                                                {person.startDate && <span className="text-gray-500">{person.jobTitle || person.department ? ' · ' : ''}{L.startedOn} {new Date(`${person.startDate}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-CR', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+                                            </p>
+                                        ) : <p className="text-sm text-gray-400">{L.noDetails}</p>}
+                                        {person.notes && <p className="text-sm text-gray-500 whitespace-pre-line break-words mt-1"><strong>{L.notes}:</strong> {person.notes}</p>}
                                     </div>
                                     <span className="text-xs font-semibold bg-purple-100 text-purple-800 rounded-full px-3 py-1">{roleLabel(person.staffRole)}</span>
                                 </div>
+                                {detailsId === person.id && (
+                                    <div className="bg-gray-50 border rounded-lg p-3 space-y-3">
+                                        <StaffDetailsFields loc={loc} value={detailsDraft} onChange={setDetailsDraft} />
+                                        <div className="flex gap-3">
+                                            <button type="button" disabled={busy} onClick={async () => { if (await post({ action: 'details', userId: person.id, ...detailsDraft })) setDetailsId(null); }} className="seller-action-btn">{L.save}</button>
+                                            <button type="button" onClick={() => setDetailsId(null)} className="buyer-order-link-btn">{L.cancel}</button>
+                                        </div>
+                                    </div>
+                                )}
                                 {editingId === person.id ? (
                                     <div className="bg-gray-50 border rounded-lg p-3 space-y-3">
                                         <StaffRolePicker loc={loc} me={me} role={draft.role} permissions={draft.permissions} onChange={setDraft} />
@@ -160,6 +191,9 @@ const AdminStaff = ({ loc }) => {
                                         <p className="text-xs text-gray-500">
                                             {permissionsOf(person).map(permLabel).join(' · ')}
                                         </p>
+                                        {mayEditDetails(person) && detailsId !== person.id && (
+                                            <button type="button" onClick={() => startDetails(person)} className="text-sm font-medium text-purple-600 hover:underline">{L.editDetails}</button>
+                                        )}
                                         {mayChange(person) && (
                                             <div className="flex flex-wrap gap-4 text-sm">
                                                 <button type="button" onClick={() => startEdit(person)} className="font-medium text-purple-600 hover:underline">{L.edit}</button>
