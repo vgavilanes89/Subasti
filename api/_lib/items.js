@@ -53,6 +53,20 @@ export function toPublicItem(row, { includeReserve = false, includeDates = false
   };
 }
 
+// For the admin list: the same listings with who last edited each one. The seller
+// goes by their profile name, a staff member by their real name.
+export async function withEditors(sql, rows, items) {
+  const ids = [...new Set(rows.map((r) => r.updated_by).filter(Boolean))].map(Number);
+  const users = ids.length ? await sql`SELECT id, profile_name, real_name FROM users WHERE id = ANY(${ids})` : [];
+  const byId = new Map(users.map((u) => [String(u.id), u]));
+  return items.map((item, i) => {
+    const user = byId.get(rows[i].updated_by);
+    if (!user) return { ...item, updatedBy: null };
+    const isSeller = rows[i].updated_by === rows[i].seller_id;
+    return { ...item, updatedBy: { name: isSeller ? user.profile_name : user.real_name, isSeller } };
+  });
+}
+
 // What a listing card needs, and no more: without the description, the photo
 // list or the extra details. Never carries the reserve price.
 export function toCardItem(row) {

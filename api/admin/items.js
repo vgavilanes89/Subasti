@@ -1,6 +1,6 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
-import { toPublicItem } from '../_lib/items.js';
+import { toPublicItem, withEditors } from '../_lib/items.js';
 import { SEARCH_TEXT } from '../_lib/catalog.js';
 import { normalizeSearch } from '../../src/lib/search.js';
 
@@ -44,8 +44,11 @@ export default async function handler(req, res) {
     FROM items WHERE removed_at IS NULL GROUP BY 1
   `;
 
+  const shown = rows.slice(0, PAGE);
+  const items = await withEditors(sql, shown, shown.map((row) => toPublicItem(row, { includeReserve: true, includeDates: true })));
+
   return res.status(200).json({
-    items: rows.slice(0, PAGE).map((row) => toPublicItem(row, { includeReserve: true, includeDates: true })),
+    items,
     hasMore: rows.length > PAGE,
     stats: {
       totalItems: totals.total,

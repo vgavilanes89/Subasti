@@ -240,6 +240,9 @@ const AdminPage = ({ loc }) => {
         price: 'Price',
         posted: 'Posted',
         lastModified: 'Last modified',
+        modifiedBy: 'Modified by',
+        bySeller: 'Seller',
+        byStaff: 'Staff',
         remove: 'Remove',
         confirmRemove: 'Remove "{title}" from the site? If it has sales, bids or chats it is hidden and its records are kept; otherwise it is deleted for good. You cannot undo this here.',
         confirmRefundCard: 'Approve the claim and refund {amount} to the buyer\'s card? This cannot be undone.',
@@ -407,6 +410,9 @@ const AdminPage = ({ loc }) => {
         price: 'Precio',
         posted: 'Publicado',
         lastModified: 'Última modificación',
+        modifiedBy: 'Modificado por',
+        bySeller: 'Vendedor',
+        byStaff: 'Personal',
         remove: 'Eliminar',
         confirmRemove: '¿Quitar "{title}" del sitio? Si tiene ventas, pujas o chats, se oculta y se guarda su historial; si no, se borra por completo. Aquí no se puede deshacer.',
         confirmRefundCard: '¿Aprobar el reclamo y reembolsar {amount} a la tarjeta del comprador? Esto no se puede deshacer.',
@@ -1082,6 +1088,7 @@ const AdminPage = ({ loc }) => {
                                         <th scope="col" className="px-6 py-3">{L.price}</th>
                                         <th scope="col" className="px-6 py-3">{L.posted}</th>
                                         <th scope="col" className="px-6 py-3">{L.lastModified}</th>
+                                        <th scope="col" className="px-6 py-3">{L.modifiedBy}</th>
                                         <th scope="col" className="px-6 py-3">{L.actions}</th>
                                     </tr>
                                 </thead>
@@ -1096,6 +1103,14 @@ const AdminPage = ({ loc }) => {
                                             <td className="px-6 py-4">{CRC(item.price || item.currentBid, loc, itemCurrency(item))}</td>
                                             <td className="px-6 py-4"><DateCell ms={item.postedAt} loc={loc} /></td>
                                             <td className="px-6 py-4"><DateCell ms={item.updatedAt} loc={loc} /></td>
+                                            <td className="px-6 py-4">
+                                                {item.updatedBy ? (
+                                                    <>
+                                                        {item.updatedBy.name}
+                                                        <span className="block text-xs text-gray-400">{item.updatedBy.isSeller ? L.bySeller : L.byStaff}</span>
+                                                    </>
+                                                ) : '—'}
+                                            </td>
                                             <td className="px-6 py-4 space-x-4">
                                                 {canDo('items_manage') && <button onClick={() => setEditingItem(item)} className="font-medium text-blue-600 hover:underline">{L.editItem}</button>}
                                                 {canDo('items_manage') && <button onClick={() => handleRemoveItem(item)} className="font-medium text-red-600 hover:underline">{L.remove}</button>}
