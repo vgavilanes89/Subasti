@@ -187,3 +187,24 @@ test('a dollar auction win paid by SINPE is converted when the buyer asks how to
   assert.equal(stored.currency, 'CRC');
   assert.equal(Number(stored.amount), 60 * RATE);
 });
+
+// Last in the file: it moves the clock ahead to get past the retry pause.
+test('a failed refresh is only reported once the rate has fallen behind', async () => {
+  const { warn, error } = console;
+  let seen = [];
+  console.warn = () => seen.push('warn');
+  console.error = () => seen.push('error');
+  const failedRefresh = async (daysAhead, rates) => {
+    await setRates(rates);
+    seen = [];
+    await getUsdRate(sql, Date.now() + daysAhead * DAY); // fetch is blocked in tests
+    return seen;
+  };
+  try {
+    assert.deepEqual(await failedRefresh(10, [[9, 438, 446]]), ['warn'], "yesterday's figure is on hand");
+    assert.deepEqual(await failedRefresh(20, [[18, 438, 446]]), ['error'], 'two days behind');
+    assert.deepEqual(await failedRefresh(30, []), ['error'], 'no rate at all');
+  } finally {
+    Object.assign(console, { warn, error });
+  }
+});

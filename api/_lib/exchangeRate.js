@@ -49,7 +49,10 @@ export async function getUsdRate(sql, now = Date.now()) {
       await refreshExchangeRate(sql);
       rows = await load();
     } catch (err) {
-      console.error('Could not refresh the exchange rate:', err.message);
+      // The source is slow or down now and then. With yesterday's figure on hand
+      // nothing is affected, so it is only reported (console.error) once older.
+      const behind = !rows[0] || rows[0].day < shiftDay(today, -1);
+      (behind ? console.error : console.warn)('Could not refresh the exchange rate:', err.message);
     }
   }
   if (!rows[0]) return { rate: null };
