@@ -108,7 +108,8 @@ export default async function handler(req, res) {
       reserve_price = ${isAuction ? v.reservePrice : null},
       current_bid = ${isAuction ? v.price : null},
       end_at = ${endAt},
-      attributes = ${JSON.stringify(v.attributes)}, payment_methods = ${JSON.stringify(v.paymentMethods)}
+      attributes = ${JSON.stringify(v.attributes)}, payment_methods = ${JSON.stringify(v.paymentMethods)},
+      updated_at = now()
     WHERE id = ${id} AND bids IS NOT DISTINCT FROM ${row.bids}
     RETURNING *
   `;

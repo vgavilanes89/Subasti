@@ -208,3 +208,27 @@ test('a reply from a customer is emailed to the whole support team', async (t) =
   assert.deepEqual(sent.map((m) => m.to), [customer.email]);
   assert.match(sent[0].subject, /Soporte Subasti/);
 });
+
+// --- Dates in the admin's item list ------------------------------------------
+
+test('the admin list shows when a listing was posted and last edited', async () => {
+  const admin = await owner();
+  const seller = await makeUser();
+  const item = await makeListing(seller);
+  const listed = async () => (await call('admin/items', { as: admin })).body.items[0];
+
+  const fresh = await listed();
+  assert.ok(fresh.postedAt > Date.now() - 60000);
+  assert.equal(fresh.updatedAt, null, 'not edited yet');
+
+  const bySeller = await call('items/mine', { as: seller, body: { ...listingForm({ title: 'Retitled by the seller' }), action: 'update', id: item.id } });
+  assert.equal(bySeller.status, 200);
+  const first = (await listed()).updatedAt;
+  assert.ok(first >= fresh.postedAt);
+  assert.equal((await listed()).postedAt, fresh.postedAt, 'the posted date stays');
+
+  await sql`UPDATE items SET updated_at = now() - interval '1 day' WHERE id = ${item.id}`;
+  const byStaff = await call('admin/update-item', { as: admin, body: { ...listingForm(), id: item.id, title: 'Retitled by the staff' } });
+  assert.ok(byStaff.body.updatedAt >= first, 'the saved row carries the new date');
+  assert.equal((await call('items/get', { query: { id: item.id } })).body.updatedAt, undefined, 'buyers are not sent it');
+});

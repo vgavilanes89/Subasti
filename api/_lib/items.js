@@ -11,7 +11,7 @@ const toNum = (value) => (value === null || value === undefined ? null : Number(
 // The reserve price is private to the seller (and admins): it is left out unless
 // the caller says this viewer may see it. Everyone else only learns whether it
 // was met, and only once the auction is over, so it can't be probed while live.
-export function toPublicItem(row, { includeReserve = false } = {}) {
+export function toPublicItem(row, { includeReserve = false, includeDates = false } = {}) {
   const reserve = toNum(row.reserve_price);
   const ended = row.end_at ? new Date(row.end_at).getTime() < Date.now() : false;
   return {
@@ -40,6 +40,8 @@ export function toPublicItem(row, { includeReserve = false } = {}) {
     hasReserve: reserve !== null,
     reserveMet: reserve === null ? true : (ended ? toNum(row.current_bid) >= reserve : null),
     ...(includeReserve ? { reservePrice: reserve } : {}),
+    // For the admin list: when it was posted and when its details were last edited.
+    ...(includeDates ? { postedAt: toMs(row.created_at), updatedAt: toMs(row.updated_at) } : {}),
     endAt: toMs(row.end_at),
     highestBidderId: row.highest_bidder_id,
     attributes: row.attributes || {},

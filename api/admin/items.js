@@ -45,7 +45,7 @@ export default async function handler(req, res) {
   `;
 
   return res.status(200).json({
-    items: rows.slice(0, PAGE).map((row) => toPublicItem(row, { includeReserve: true })),
+    items: rows.slice(0, PAGE).map((row) => toPublicItem(row, { includeReserve: true, includeDates: true })),
     hasMore: rows.length > PAGE,
     stats: {
       totalItems: totals.total,

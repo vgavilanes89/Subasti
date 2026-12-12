@@ -75,7 +75,7 @@ export default async function handler(req, res) {
         title = ${title}, description = ${description}, category = ${category}, sub_category = ${subCategory},
         currency = ${currency}, price = ${price}, condition = ${condition}, condition_detail = ${conditionDetail},
         shipping_ship = ${shippingShip}, shipping_local = ${shippingLocal}, shipping_cost = ${shippingCost},
-        buy_now_price = ${buyNowPrice}, reserve_price = ${reservePrice}, end_at = ${endAt}, attributes = ${JSON.stringify(attributes)}, payment_methods = COALESCE(${paymentMethodsJson}::jsonb, payment_methods)
+        buy_now_price = ${buyNowPrice}, reserve_price = ${reservePrice}, end_at = ${endAt}, attributes = ${JSON.stringify(attributes)}, payment_methods = COALESCE(${paymentMethodsJson}::jsonb, payment_methods), updated_at = now()
       WHERE id = ${id}
       RETURNING *
     `;
@@ -89,11 +89,11 @@ export default async function handler(req, res) {
         title = ${title}, description = ${description}, category = ${category}, sub_category = ${subCategory},
         currency = ${currency}, price = ${price}, condition = ${condition}, condition_detail = ${conditionDetail},
         quantity = ${quantity},
-        shipping_ship = ${shippingShip}, shipping_local = ${shippingLocal}, shipping_cost = ${shippingCost}, attributes = ${JSON.stringify(attributes)}, payment_methods = COALESCE(${paymentMethodsJson}::jsonb, payment_methods)
+        shipping_ship = ${shippingShip}, shipping_local = ${shippingLocal}, shipping_cost = ${shippingCost}, attributes = ${JSON.stringify(attributes)}, payment_methods = COALESCE(${paymentMethodsJson}::jsonb, payment_methods), updated_at = now()
       WHERE id = ${id}
       RETURNING *
     `;
   }
 
-  return res.status(200).json(toPublicItem(rows[0], { includeReserve: true }));
+  return res.status(200).json(toPublicItem(rows[0], { includeReserve: true, includeDates: true }));
 }
