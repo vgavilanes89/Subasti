@@ -1,6 +1,6 @@
-import { del } from '@vercel/blob';
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
+import { deleteUnusedImages } from '../_lib/listing.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -22,23 +22,30 @@ export default async function handler(req, res) {
   }
 
   const sql = getSql();
-  const rows = await sql`DELETE FROM items WHERE id = ${id} RETURNING id, images`;
-  if (!rows[0]) {
+  const found = await sql`SELECT id, images FROM items WHERE id = ${id}`;
+  if (!found[0]) {
     return res.status(404).json({ error: 'Item not found' });
   }
 
-  // Best-effort: only clean up blobs actually in our store (skips e.g. the
-  // placehold.co URLs on old demo listings), and never let a cleanup
-  // failure undo the deletion that already succeeded.
-  const images = Array.isArray(rows[0].images) ? rows[0].images : [];
-  const blobUrls = images.filter((u) => typeof u === 'string' && u.includes('.blob.vercel-storage.com'));
-  if (blobUrls.length > 0) {
-    try {
-      await del(blobUrls);
-    } catch (err) {
-      console.error('Failed to delete blob(s) for item', id, err.message);
-    }
+  // A listing with any history (a sale, bids, chats, offers) is only hidden:
+  // orders and disputes still point at it, and its photos are the evidence.
+  const referenced = (await sql`
+    SELECT 1 FROM orders WHERE item_id = ${id}
+    UNION ALL SELECT 1 FROM items WHERE id = ${id} AND bids > 0
+    UNION ALL SELECT 1 FROM bid_history WHERE item_id = ${id}
+    UNION ALL SELECT 1 FROM message_threads WHERE item_id = ${id}
+    UNION ALL SELECT 1 FROM second_chance_offers WHERE item_id = ${id}
+    LIMIT 1
+  `).length > 0;
+
+  if (referenced) {
+    await sql`UPDATE items SET removed_at = now() WHERE id = ${id} AND removed_at IS NULL`;
+    await sql`UPDATE second_chance_offers SET status = 'withdrawn', responded_at = now() WHERE item_id = ${id} AND status = 'pending'`;
+  } else {
+    await sql`DELETE FROM items WHERE id = ${id}`;
+    await sql`DELETE FROM favorites WHERE item_id = ${id}`;
+    await deleteUnusedImages(sql, Array.isArray(found[0].images) ? found[0].images : []);
   }
 
-  return res.status(200).json({ id: rows[0].id });
+  return res.status(200).json({ id, hidden: referenced });
 }

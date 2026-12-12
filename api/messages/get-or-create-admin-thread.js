@@ -1,12 +1,10 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
-import { toPublicThread, generateThreadId } from '../_lib/messages.js';
+import { toPublicThread, generateThreadId, SUPPORT_ITEM } from '../_lib/messages.js';
 
-// Admin support threads reuse the same seller/buyer plumbing (unread
-// tracking, ChatPanel's rendering) by putting the admin on the seller side
-// and the target user on the buyer side, with a fixed itemId so each admin
-// has exactly one ongoing thread per user instead of a real item.
-const ADMIN_THREAD_ITEM_ID = 'admin_support';
+// Support threads reuse the seller/buyer plumbing (unread tracking, ChatPanel's
+// rendering): the team is the seller side and the user the buyer side, with a
+// fixed itemId so there is one ongoing thread per user, shared by all staff.
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -26,18 +24,20 @@ export default async function handler(req, res) {
   }
 
   const sql = getSql();
-  const existing = await sql`SELECT * FROM message_threads WHERE item_id = ${ADMIN_THREAD_ITEM_ID} AND buyer_id = ${targetUserId}`;
+  const existing = await sql`SELECT * FROM message_threads WHERE item_id = ${SUPPORT_ITEM} AND buyer_id = ${targetUserId}`;
   let row = existing[0];
   if (!row) {
     const id = generateThreadId();
     const inserted = await sql`
       INSERT INTO message_threads (id, item_id, item_title, seller_id, buyer_id)
-      VALUES (${id}, ${ADMIN_THREAD_ITEM_ID}, 'Subasti Support', ${String(admin.id)}, ${targetUserId})
+      VALUES (${id}, ${SUPPORT_ITEM}, 'Subasti Support', ${String(admin.id)}, ${targetUserId})
       ON CONFLICT (item_id, buyer_id) DO NOTHING
       RETURNING *
     `;
-    row = inserted[0] || (await sql`SELECT * FROM message_threads WHERE item_id = ${ADMIN_THREAD_ITEM_ID} AND buyer_id = ${targetUserId}`)[0];
+    row = inserted[0] || (await sql`SELECT * FROM message_threads WHERE item_id = ${SUPPORT_ITEM} AND buyer_id = ${targetUserId}`)[0];
   }
 
-  return res.status(200).json(toPublicThread(row, []));
+  // With its history: a colleague may already have been talking to this person.
+  const messages = await sql`SELECT * FROM thread_messages WHERE thread_id = ${row.id} ORDER BY created_at ASC`;
+  return res.status(200).json(toPublicThread(row, messages, String(admin.id)));
 }

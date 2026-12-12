@@ -210,7 +210,7 @@ const ProfilePage = ({ loc }) => {
     const requestedProfilesRef = useRef(new Set());
     useEffect(() => {
         if (!user) return;
-        const otherPartyIds = new Set(threads.map((t) => (t.sellerId === user.id ? t.buyerId : t.sellerId)));
+        const otherPartyIds = new Set(threads.map((t) => (t.sellerId === user.id || t.asStaff ? t.buyerId : t.sellerId)));
         for (const id of otherPartyIds) {
             if (id && !users[id] && !requestedProfilesRef.current.has(id)) {
                 requestedProfilesRef.current.add(id);

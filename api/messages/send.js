@@ -1,6 +1,6 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
-import { toPublicThread, generateMessageId, getThreadById } from '../_lib/messages.js';
+import { toPublicThread, generateMessageId, getThreadById, threadSide, getSupportStaff, SUPPORT_ITEM } from '../_lib/messages.js';
 import { sendEmail, escapeHtml } from '../_lib/notify.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 import { countHit } from '../_lib/dbRateLimit.js';
@@ -35,12 +35,14 @@ export default async function handler(req, res) {
   if (!thread) {
     return res.status(404).json({ error: 'Thread not found' });
   }
-  if (thread.seller_id !== userId && thread.buyer_id !== userId) {
+  const side = await threadSide(sql, thread, userId);
+  if (!side) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
   // Support chats stay open, so someone stuck confirming can still ask.
-  if (thread.item_id !== 'admin_support' && await blockUnconfirmed(sql, userId, res)) return undefined;
+  const isSupport = thread.item_id === SUPPORT_ITEM;
+  if (!isSupport && await blockUnconfirmed(sql, userId, res)) return undefined;
 
   if ((await countHit(sql, `message:${userId}`, 600)) > MESSAGES_PER_10_MIN) {
     return res.status(429).json({ error: 'TOO_MANY_REQUESTS' });
@@ -54,22 +56,28 @@ export default async function handler(req, res) {
 
   // Sending your own message counts as reading up through it too, so the
   // sender's own unread count doesn't tick up from what they just sent.
-  if (userId === thread.seller_id) {
+  if (side === 'seller') {
     await sql`UPDATE message_threads SET seller_last_read_at = now() WHERE id = ${threadId}`;
   } else {
     await sql`UPDATE message_threads SET buyer_last_read_at = now() WHERE id = ${threadId}`;
   }
 
-  const recipientId = userId === thread.seller_id ? thread.buyer_id : thread.seller_id;
+  // A user writing to support reaches everyone who can answer them.
+  let recipients;
+  if (isSupport && side === 'buyer') {
+    recipients = await getSupportStaff(sql);
+  } else {
+    const recipientId = side === 'seller' ? thread.buyer_id : thread.seller_id;
+    recipients = await sql`SELECT email, real_name, profile_name FROM users WHERE id = ${recipientId}`;
+  }
   const senderRows = await sql`SELECT profile_name FROM users WHERE id = ${userId}`;
-  const recipientRows = await sql`SELECT email, real_name, profile_name FROM users WHERE id = ${recipientId}`;
-  const recipient = recipientRows[0];
-  const senderName = senderRows[0]?.profile_name || 'Subasti';
+  const senderName = isSupport && side === 'seller' ? 'Soporte Subasti' : (senderRows[0]?.profile_name || 'Subasti');
 
-  if (recipient?.email) {
-    const appUrl = process.env.APP_URL || 'https://subasti.com';
-    const link = `${appUrl}/profile?tab=messages`;
-    const subject = `Nuevo mensaje de ${senderName}${thread.item_title ? ` sobre "${thread.item_title}"` : ''}`;
+  const appUrl = process.env.APP_URL || 'https://subasti.com';
+  const link = `${appUrl}/profile?tab=messages`;
+  const subject = `Nuevo mensaje de ${senderName}${thread.item_title ? ` sobre "${thread.item_title}"` : ''}`;
+  for (const recipient of recipients) {
+    if (!recipient?.email) continue;
     const html = `
       <p>Hola ${escapeHtml(recipient.real_name || recipient.profile_name || '')},</p>
       <p><strong>${escapeHtml(senderName)}</strong> te escribió:</p>
@@ -86,5 +94,5 @@ export default async function handler(req, res) {
 
   const refreshedRows = await sql`SELECT * FROM message_threads WHERE id = ${threadId}`;
   const messages = await sql`SELECT * FROM thread_messages WHERE thread_id = ${threadId} ORDER BY created_at ASC`;
-  return res.status(200).json(toPublicThread(refreshedRows[0], messages));
+  return res.status(200).json(toPublicThread(refreshedRows[0], messages, userId));
 }

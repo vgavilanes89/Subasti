@@ -12,6 +12,10 @@ const displayName = (userId, users, loc, role) => {
     return nameOf(users[userId]) || (loc === 'en' ? 'User' : 'Usuario');
 };
 
+// In a support chat a colleague's answer belongs on the staff side too.
+const onOurSide = (thread, msg, user) =>
+    msg.from === user.id || Boolean(thread.asStaff && msg.from !== thread.buyerId);
+
 // One conversation, as its own box that expands/collapses independently of
 // every other conversation. Messages are only marked read while it is open.
 const ThreadBox = ({ thread, open, onToggle, label, counterpart, unread, user, users, loc, role, L }) => {
@@ -47,13 +51,14 @@ const ThreadBox = ({ thread, open, onToggle, label, counterpart, unread, user, u
     };
 
     const last = thread.messages[messageCount - 1];
+    const fromTeam = thread.isSupport && !thread.asStaff;
 
     return (
         <div className={`chat-thread-box ${open ? 'chat-thread-box--open' : ''}`} data-thread-id={thread.id}>
             <button type="button" className="chat-thread-head" aria-expanded={open} onClick={onToggle}>
                 <Avatar name={label} src={counterpart?.avatarUrl} size={32} />
                 <span className="chat-thread-head-text">
-                    <strong>{role === 'buyer' ? `${L.withSeller} ${label}` : label}</strong>
+                    <strong>{role === 'buyer' && !thread.isSupport ? `${L.withSeller} ${label}` : label}</strong>
                     <span className="chat-thread-head-sub">{L.about}: {thread.itemTitle}</span>
                     {!open && last && (
                         <span className="chat-thread-head-preview">
@@ -76,10 +81,10 @@ const ThreadBox = ({ thread, open, onToggle, label, counterpart, unread, user, u
                             return (
                                 <div
                                     key={msg.id}
-                                    className={`seller-chat-bubble ${isMe ? 'seller-chat-bubble--me' : 'seller-chat-bubble--them'}`}
+                                    className={`seller-chat-bubble ${onOurSide(thread, msg, user) ? 'seller-chat-bubble--me' : 'seller-chat-bubble--them'}`}
                                 >
                                     <p className="seller-chat-meta">
-                                        {isMe ? L.you : displayName(msg.from, users, loc, role === 'seller' ? 'buyer' : 'seller')}
+                                        {isMe ? L.you : fromTeam ? L.support : displayName(msg.from, users, loc, role === 'seller' ? 'buyer' : 'seller')}
                                     </p>
                                     <p>{msg.text}</p>
                                 </div>
@@ -143,9 +148,12 @@ const ChatPanel = ({
     // 'mixed' (the unified Messages tab) shows both buyer and seller threads
     // together, so the buyer/seller perspective is derived per-thread from
     // who's on which side, instead of a single role fixed for the whole list.
-    const roleFor = (thread) => (role === 'mixed'
-        ? (thread.sellerId === user.id ? 'seller' : 'buyer')
-        : role);
+    // A support chat's sides are fixed: the team answers, the user asks.
+    const roleFor = (thread) => {
+        if (thread.isSupport) return thread.asStaff ? 'seller' : 'buyer';
+        if (role !== 'mixed') return role;
+        return thread.sellerId === user.id ? 'seller' : 'buyer';
+    };
 
     const L = loc === 'en' ? {
         you: 'You',
@@ -160,6 +168,7 @@ const ChatPanel = ({
         tooMany: 'You are sending messages too fast. Wait a few minutes and try again.',
         withSeller: 'with seller',
         about: 'About',
+        support: 'Subasti support',
     } : {
         you: 'Tú',
         typeMessage: 'Escribe un mensaje…',
@@ -173,19 +182,29 @@ const ChatPanel = ({
         tooMany: 'Estás enviando mensajes muy rápido. Espera unos minutos e intenta de nuevo.',
         withSeller: 'con el vendedor',
         about: 'Sobre',
+        support: 'Soporte Subasti',
     };
 
     const activeThread = threads.find(t => t.id === activeThreadId);
 
+    // To the user, the team is one voice: no staff names or photos.
+    const isTeam = (thread) => Boolean(thread?.isSupport && !thread.asStaff);
+
     const threadLabel = (thread) => {
+        if (isTeam(thread)) return L.support;
         if (roleFor(thread) === 'seller') return displayName(thread.buyerId, users, loc, 'buyer');
         return displayName(thread.sellerId, users, loc, 'seller');
     };
 
-    useEnsureUsers(threads.map(t => (roleFor(t) === 'seller' ? t.buyerId : t.sellerId)));
+    const counterpartId = (thread) => {
+        if (isTeam(thread)) return null;
+        return roleFor(thread) === 'seller' ? thread.buyerId : thread.sellerId;
+    };
 
-    const counterpartOf = (thread) =>
-        users[roleFor(thread) === 'seller' ? thread.buyerId : thread.sellerId];
+    // Colleagues who wrote in a support chat are named too.
+    useEnsureUsers(threads.flatMap(t => (t.asStaff ? [t.buyerId, ...t.messages.map(m => m.from)] : [counterpartId(t)])));
+
+    const counterpartOf = (thread) => users[counterpartId(thread)];
 
     const unreadCount = (thread) =>
         roleFor(thread) === 'seller' ? (thread.unreadForSeller || 0) : (thread.unreadForBuyer || 0);
@@ -279,7 +298,7 @@ const ChatPanel = ({
                         <strong className="inline-flex items-center gap-2">
                             <Avatar name={threadLabel(activeThread)} src={counterpartOf(activeThread)?.avatarUrl} size={28} />
                             <span>
-                                {roleFor(activeThread) === 'buyer'
+                                {roleFor(activeThread) === 'buyer' && !activeThread.isSupport
                                     ? `${L.withSeller} ${threadLabel(activeThread)}`
                                     : threadLabel(activeThread)}
                             </span>
@@ -296,10 +315,10 @@ const ChatPanel = ({
                             return (
                                 <div
                                     key={msg.id}
-                                    className={`seller-chat-bubble ${isMe ? 'seller-chat-bubble--me' : 'seller-chat-bubble--them'}`}
+                                    className={`seller-chat-bubble ${onOurSide(activeThread, msg, user) ? 'seller-chat-bubble--me' : 'seller-chat-bubble--them'}`}
                                 >
                                     <p className="seller-chat-meta">
-                                        {isMe ? L.you : displayName(msg.from, users, loc, roleFor(activeThread) === 'seller' ? 'buyer' : 'seller')}
+                                        {isMe ? L.you : isTeam(activeThread) ? L.support : displayName(msg.from, users, loc, roleFor(activeThread) === 'seller' ? 'buyer' : 'seller')}
                                     </p>
                                     <p>{msg.text}</p>
                                 </div>

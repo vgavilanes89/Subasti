@@ -2,7 +2,8 @@ import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { toPublicOrder, getOrderById } from '../_lib/orders.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
-import { createNotification, getUserContact } from '../_lib/notify.js';
+import { createNotification, getUserContact, formatMoney } from '../_lib/notify.js';
+import { alertAdmins } from '../_lib/adminAlerts.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -66,6 +67,16 @@ export default async function handler(req, res) {
       name: seller.name,
     }).catch((err) => console.error('Claim notification failed:', err.message));
   }
+
+  // Someone on the team has to decide it, so tell whoever can.
+  const total = formatMoney(Number(order.amount) + Number(order.shipping_cost || 0), order.currency);
+  await alertAdmins(sql, {
+    key: `claim_${order.id}`,
+    title: `Reclamo por revisar: ${order.item_title}`,
+    body: `Un comprador presentó un reclamo por ${total}. Motivo: "${reason}". Revísalo en Pedidos y aprueba o deniega el reembolso.`,
+    link: '/admin?tab=orders',
+    permission: 'claims',
+  });
 
   return res.status(200).json(toPublicOrder(rows[0]));
 }

@@ -101,7 +101,8 @@ export const MessagesProvider = ({ children }) => {
     }, []);
 
     const sellerThreads = useMemo(
-        () => (user ? threads.filter(t => t.sellerId === user.id) : []),
+        // Staff also see the team's support chats, whoever started them.
+        () => (user ? threads.filter(t => (t.isSupport ? t.asStaff : t.sellerId === user.id)) : []),
         [threads, user]
     );
 

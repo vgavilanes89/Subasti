@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   if (!Number.isFinite(price) || price <= 0) return res.status(400).json({ error: 'INVALID_PRICE' });
 
   const sql = getSql();
-  const existing = await sql`SELECT sale_type, reserve_price FROM items WHERE id = ${id}`;
+  const existing = await sql`SELECT sale_type, reserve_price, quantity FROM items WHERE id = ${id}`;
   if (!existing[0]) {
     return res.status(404).json({ error: 'Item not found' });
   }
@@ -80,9 +80,9 @@ export default async function handler(req, res) {
       RETURNING *
     `;
   } else {
-    const quantity = Number.isFinite(Number(body.quantity)) && Number(body.quantity) > 0
-      ? Math.floor(Number(body.quantity))
-      : 1;
+    // 0 means sold out, so it must survive an edit; missing = leave it as it is.
+    const asked = body.quantity === '' || body.quantity == null ? NaN : Number(body.quantity);
+    const quantity = Number.isFinite(asked) && asked >= 0 ? Math.floor(asked) : existing[0].quantity;
 
     rows = await sql`
       UPDATE items SET

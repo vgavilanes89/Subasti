@@ -28,7 +28,8 @@ const moneyList = (rows, loc) => {
 };
 
 const PayoutModal = ({ balance, loc, onClose, onSubmit, L }) => {
-    const [amount, setAmount] = useState(String(balance.outstanding));
+    const toSend = Math.round(balance.toSend * 100) / 100;
+    const [amount, setAmount] = useState(String(toSend));
     const [note, setNote] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -45,8 +46,10 @@ const PayoutModal = ({ balance, loc, onClose, onSubmit, L }) => {
         try {
             await onSubmit({ sellerId: balance.sellerId, currency: balance.currency, amount: parsed, note });
             onClose();
-        } catch {
-            setError(L.actionFailed);
+        } catch (err) {
+            setError(err.message === 'EXCEEDS_OWED' ? L.exceedsOwed
+                : err.message === 'NOTHING_OWED' ? L.nothingOwed
+                    : L.actionFailed);
         } finally {
             setSubmitting(false);
         }
@@ -56,7 +59,11 @@ const PayoutModal = ({ balance, loc, onClose, onSubmit, L }) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={onClose}>
             <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
                 <h3 className="text-lg font-bold mb-4">{L.payOut} — {balance.sellerName}</h3>
-                <p className="text-sm text-gray-500 mb-4">{L.outstanding}: {money(balance.outstanding, balance.currency, loc)}</p>
+                <div className="text-sm text-gray-500 mb-4">
+                    <p>{L.outstanding}: {money(balance.outstanding, balance.currency, loc)}</p>
+                    {balance.commission > 0 && <p>{L.commissionNote}: −{money(balance.commission, balance.currency, loc)}</p>}
+                    <p className="font-semibold text-gray-900">{L.toSend}: {money(toSend, balance.currency, loc)}</p>
+                </div>
                 {balance.payoutAccount ? (
                     <div className="bg-gray-50 border rounded-lg p-3 mb-4 text-sm">
                         <p className="font-semibold text-gray-800">{L.sendTo}: {balance.payoutAccount.method === 'bank' ? L.bankTransfer : L.sinpeMovil}</p>
@@ -100,6 +107,7 @@ const AdminPage = ({ loc }) => {
     const { user, users: usersMap } = useAuth();
     const { removeItem, replaceItem } = useItems();
     const { threads, getOrCreateAdminThread } = useMessages();
+    const supportThreads = useMemo(() => threads.filter(t => t.asStaff), [threads]);
 
     const [tab, setTab] = useState(() => {
         const wanted = new URLSearchParams(window.location.search).get('tab');
@@ -158,9 +166,16 @@ const AdminPage = ({ loc }) => {
         const timer = setTimeout(() => loadAdminItems({ q: itemQuery.trim(), page: 0 }), itemQuery ? 300 : 0);
         return () => clearTimeout(timer);
     }, [itemQuery, loadAdminItems]);
-    const handleRemoveItem = async (id) => {
-        await removeItem(id);
-        setAdminItems(prev => prev.filter(i => i.id !== id));
+    const handleRemoveItem = async (item) => {
+        if (!window.confirm(L.confirmRemove.replace('{title}', item.title))) return;
+        setActionError('');
+        try {
+            await removeItem(item.id);
+        } catch {
+            setActionError(L.actionFailed);
+            return;
+        }
+        setAdminItems(prev => prev.filter(i => i.id !== item.id));
         loadAdminItems({ q: itemQuery.trim(), page: 0 });
     };
     const handleItemSaved = (updated) => {
@@ -211,6 +226,13 @@ const AdminPage = ({ loc }) => {
         seller: 'Seller',
         price: 'Price',
         remove: 'Remove',
+        confirmRemove: 'Remove "{title}" from the site? If it has sales, bids or chats it is hidden and its records are kept; otherwise it is deleted for good. You cannot undo this here.',
+        confirmRefundCard: 'Approve the claim and refund {amount} to the buyer\'s card? This cannot be undone.',
+        confirmRefundByHand: 'Approve the claim for {amount}? Nothing is sent automatically for this order: you have to send the money to the buyer yourself. This cannot be undone.',
+        confirmDenyClaim: 'Deny the claim and release {amount} to the seller? This cannot be undone.',
+        claimReasonLabel: "Buyer's claim",
+        exceedsOwed: 'That is more than this seller is owed after commission.',
+        nothingOwed: 'Nothing is owed to this seller any more. Refresh the page.',
         editItem: 'Edit',
         platformStats: 'Platform Statistics',
         totalUsers: 'Total Users',
@@ -369,6 +391,13 @@ const AdminPage = ({ loc }) => {
         seller: 'Vendedor',
         price: 'Precio',
         remove: 'Eliminar',
+        confirmRemove: '¿Quitar "{title}" del sitio? Si tiene ventas, pujas o chats, se oculta y se guarda su historial; si no, se borra por completo. Aquí no se puede deshacer.',
+        confirmRefundCard: '¿Aprobar el reclamo y reembolsar {amount} a la tarjeta del comprador? Esto no se puede deshacer.',
+        confirmRefundByHand: '¿Aprobar el reclamo por {amount}? En este pedido no se envía nada automáticamente: tienes que mandarle el dinero al comprador. Esto no se puede deshacer.',
+        confirmDenyClaim: '¿Denegar el reclamo y liberar {amount} al vendedor? Esto no se puede deshacer.',
+        claimReasonLabel: 'Reclamo del comprador',
+        exceedsOwed: 'Es más de lo que se le debe a este vendedor después de la comisión.',
+        nothingOwed: 'Ya no se le debe nada a este vendedor. Recarga la página.',
         editItem: 'Editar',
         platformStats: 'Estadísticas de la Plataforma',
         totalUsers: 'Usuarios Totales',
@@ -615,6 +644,10 @@ const AdminPage = ({ loc }) => {
     const allItems = adminItems.map(item => ({ ...item, sellerName: chatUsers[item.sellerId]?.profileName || 'N/A' }));
 
     const claimPendingOrders = useMemo(() => orders.filter(o => o.status === 'claim_pending'), [orders]);
+    const ordersClaimsFirst = useMemo(
+        () => [...orders].sort((a, b) => Number(b.status === 'claim_pending') - Number(a.status === 'claim_pending')),
+        [orders]
+    );
 
     // Long amounts (e.g. two currencies added together) take the full row on
     // phones instead of being squeezed into half a row and broken mid-number.
@@ -654,6 +687,11 @@ const AdminPage = ({ loc }) => {
     };
 
     const handleResolveClaim = async (order, decision) => {
+        // Card money goes back by itself; anything else someone has to send.
+        const question = decision === 'deny' ? L.confirmDenyClaim
+            : order.paymentMethod === 'card' ? L.confirmRefundCard : L.confirmRefundByHand;
+        const total = money(order.amount + (order.shippingCost || 0), order.currency, loc);
+        if (!window.confirm(question.replace('{amount}', total))) return;
         setActionError('');
         setResolvingClaim(order.id);
         try {
@@ -667,6 +705,7 @@ const AdminPage = ({ loc }) => {
             setOrders(prev => prev.map(o => (o.id === updated.id ? { ...o, ...updated } : o)));
         } catch {
             setActionError(L.actionFailed);
+            loadOrders();
         } finally {
             setResolvingClaim(null);
         }
@@ -701,7 +740,7 @@ const AdminPage = ({ loc }) => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sellerId, currency, amount, note }),
         });
-        if (!res.ok) throw new Error('PAYOUT_FAILED');
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'PAYOUT_FAILED');
         await loadPayouts();
     };
 
@@ -804,7 +843,7 @@ const AdminPage = ({ loc }) => {
                             loc={loc}
                             user={user}
                             users={chatUsers}
-                            threads={threads}
+                            threads={supportThreads}
                             role="seller"
                             activeThreadId={messagingThreadId}
                             onSelectThread={setMessagingThreadId}
@@ -1038,7 +1077,7 @@ const AdminPage = ({ loc }) => {
                                             <td className="px-6 py-4">{CRC(item.price || item.currentBid, loc, itemCurrency(item))}</td>
                                             <td className="px-6 py-4 space-x-4">
                                                 {canDo('items_manage') && <button onClick={() => setEditingItem(item)} className="font-medium text-blue-600 hover:underline">{L.editItem}</button>}
-                                                {canDo('items_manage') && <button onClick={() => handleRemoveItem(item.id)} className="font-medium text-red-600 hover:underline">{L.remove}</button>}
+                                                {canDo('items_manage') && <button onClick={() => handleRemoveItem(item)} className="font-medium text-red-600 hover:underline">{L.remove}</button>}
                                             </td>
                                         </tr>
                                     ))}
@@ -1083,8 +1122,9 @@ const AdminPage = ({ loc }) => {
                                     {!loadingOrders && orders.length === 0 && (
                                         <tr><td className="px-4 py-4" colSpan={9}>{L.noOrders}</td></tr>
                                     )}
-                                    {orders.map(o => (
-                                        <tr key={o.id} className="bg-white border-b align-top">
+                                    {ordersClaimsFirst.map(o => (
+                                        <React.Fragment key={o.id}>
+                                        <tr className={`align-top ${o.status === 'claim_pending' ? 'bg-amber-50' : 'bg-white'} ${o.claimReason ? '' : 'border-b'}`}>
                                             <td className="px-4 py-3 font-mono text-xs">{o.id}</td>
                                             <td className="px-4 py-3">{o.itemTitle}</td>
                                             <td className="px-4 py-3">{o.buyerName}</td>
@@ -1123,6 +1163,20 @@ const AdminPage = ({ loc }) => {
                                                 )}
                                             </td>
                                         </tr>
+                                        {o.claimReason && (
+                                            <tr className={`border-b ${o.status === 'claim_pending' ? 'bg-amber-50' : 'bg-white'}`}>
+                                                <td className="px-4 pb-3" colSpan={9}>
+                                                    <p className="sticky left-0 max-w-[60vw] lg:max-w-3xl whitespace-pre-wrap break-words text-gray-800">
+                                                        <span className="font-semibold">
+                                                            {L.claimReasonLabel}
+                                                            {o.claimFiledAt ? ` (${new Date(o.claimFiledAt).toLocaleDateString(loc === 'en' ? 'en-US' : 'es-CR')})` : ''}:
+                                                        </span>{' '}
+                                                        {o.claimReason}
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        )}
+                                        </React.Fragment>
                                     ))}
                                 </tbody>
                             </table>

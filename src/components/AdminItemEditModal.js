@@ -189,7 +189,7 @@ const AdminItemEditModal = ({ item, loc, onClose, onSaved }) => {
                     {!isAuction && (
                         <div>
                             <label className="text-xs font-semibold text-gray-500 block mb-1">{L.quantity}</label>
-                            <input type="number" min="1" value={form.quantity} onChange={set('quantity')} className="w-full p-2 border rounded-lg text-sm" />
+                            <input type="number" min="0" value={form.quantity} onChange={set('quantity')} className="w-full p-2 border rounded-lg text-sm" />
                         </div>
                     )}
 
