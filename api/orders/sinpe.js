@@ -5,7 +5,8 @@ import { getUsdRate } from '../_lib/exchangeRate.js';
 import { getItemById, isSuspendedUser } from '../_lib/items.js';
 import { getSinpeNumber } from '../_lib/settings.js';
 import { parseSinpePhone } from '../_lib/wallet.js';
-import { createNotification, formatMoney } from '../_lib/notify.js';
+import { formatMoney } from '../_lib/notify.js';
+import { alertAdmins } from '../_lib/adminAlerts.js';
 import { itemAcceptsMethod } from '../../src/data/paymentMethods.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { checkoutBelowCardMinimum } from '../../src/data/cardMinimum.js';
@@ -135,24 +136,22 @@ export default async function handler(req, res) {
       RETURNING *
     `;
 
-    // Tell the admins there is a transfer to check (only on the first report, so
+    // Tell the staff who confirm payments (only on the first report, so
     // pressing the button twice doesn't ping everyone twice).
     if (firstReport && orders.length > 0) {
       try {
         const summary = summarize(orders, number);
         const total = Object.entries(summary.totals).map(([cur, amt]) => formatMoney(amt, cur)).join(' + ');
         const buyer = (await sql`SELECT profile_name FROM users WHERE id = ${userId}`)[0];
-        const admins = await sql`SELECT id, email, real_name, profile_name FROM users WHERE is_admin = TRUE`;
-        await Promise.all(admins.map((a) => createNotification({
-          sql,
-          userId: String(a.id),
-          type: 'order_status',
+        await alertAdmins(sql, {
+          // The time is part of the key: a transfer reported again after being
+          // rejected has to alert again.
+          key: `sinpe_${summary.reference}_${Date.now()}`,
           title: `Pago SINPE por verificar: ${summary.reference}`,
           body: `${buyer?.profile_name || 'Un comprador'} reportó una transferencia de ${total} (referencia ${summary.reference}). Confírmala en Admin → Pagos SINPE.`,
           link: '/admin?tab=sinpe',
-          email: a.email,
-          name: a.real_name || a.profile_name,
-        }).catch((err) => console.error('Admin SINPE notification failed:', err.message))));
+          permission: 'sinpe',
+        });
       } catch (err) {
         console.error('Admin SINPE notification failed:', err.message);
       }

@@ -4,6 +4,7 @@ import { getActiveUserId } from './_lib/session.js';
 import { getRequestingAdmin } from './_lib/admin.js';
 import { countHit } from './_lib/dbRateLimit.js';
 import { createNotification, getUserContact } from './_lib/notify.js';
+import { alertAdmins } from './_lib/adminAlerts.js';
 import { blockUnconfirmed } from './_lib/emailConfirm.js';
 import { afterSuspension } from './_lib/suspension.js';
 import { REPORT_REASONS, REPORT_DETAILS_MAX } from '../src/data/reports.js';
@@ -178,13 +179,16 @@ export default async function handler(req, res) {
     `;
     if (!inserted[0]) return res.status(409).json({ error: 'ALREADY_REPORTED' });
 
-    // Tell admins once per thing, not once per person who reports it.
+    // Tell the staff who handle reports, once per thing and not once per person
+    // who reports it.
     if (others === 0) {
-      const admins = await sql`SELECT id FROM users WHERE is_admin = TRUE AND is_suspended = FALSE`;
-      for (const admin of admins) {
-        await notify(sql, String(admin.id), 'Nuevo reporte para revisar',
-          `${targetType === 'item' ? 'Publicación' : 'Cuenta'}: "${target.label}".`, '/admin?tab=reports');
-      }
+      await alertAdmins(sql, {
+        key: inserted[0].id,
+        title: 'Nuevo reporte para revisar',
+        body: `${targetType === 'item' ? 'Publicación' : 'Cuenta'}: "${target.label}".`,
+        link: '/admin?tab=reports',
+        permission: 'reports',
+      });
     }
     return res.status(201).json({ ok: true });
   } catch (err) {

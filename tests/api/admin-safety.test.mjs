@@ -28,6 +28,72 @@ const sale = async (over) => {
   return { seller, buyer, id: await order({ seller, buyer, ...over }) };
 };
 
+// --- Who is told ------------------------------------------------------------
+
+const alerted = async (link) => (await sql`
+  SELECT u.profile_name AS name FROM notifications n JOIN users u ON u.id::text = n.user_id
+  WHERE n.link = ${link} ORDER BY u.profile_name, n.id`).map((r) => r.name);
+const team = async () => {
+  await owner();
+  await staffMember('Accountant', 'accounting');
+  await staffMember('Complaints', 'complaints');
+  await staffMember('Helper', 'customer_service');
+  const gone = await staffMember('Gone', 'operations_director');
+  await sql`UPDATE users SET is_suspended = TRUE WHERE id = ${gone.id}`;
+};
+
+test('a reported SINPE transfer alerts only those who can confirm it, again after a rejection', async () => {
+  await team();
+  await sql`INSERT INTO platform_settings (key, value) VALUES ('sinpe_number', '88887777')`;
+  const { buyer, id } = await sale({ status: 'pending_payment' });
+  const report = () => call('orders/sinpe', { as: buyer, body: { action: 'report', orderId: id, sinpePhone: '88881111' } });
+
+  assert.equal((await report()).status, 200);
+  assert.deepEqual(await alerted('/admin?tab=sinpe'), ['Accountant', 'Boss']);
+  await report();
+  assert.equal((await alerted('/admin?tab=sinpe')).length, 2, 'pressing twice does not ping twice');
+
+  await sql`UPDATE orders SET payment_reported_at = NULL WHERE id = ${id}`; // what rejecting does
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await report()).status, 200);
+  assert.equal((await alerted('/admin?tab=sinpe')).length, 4);
+});
+
+test('a new report alerts only those who handle reports', async () => {
+  await team();
+  const seller = await makeUser();
+  const item = await makeListing(seller);
+  const report = async () => call('reports', { as: await makeUser(), body: { targetType: 'item', targetId: item.id, reason: 'other', details: 'Looks wrong.' } });
+
+  assert.equal((await report()).status, 201);
+  assert.equal((await report()).status, 201);
+  assert.deepEqual(await alerted('/admin?tab=reports'), ['Boss', 'Complaints'], 'once per listing');
+});
+
+// --- Platform revenue -------------------------------------------------------
+
+test('platform revenue is commission on item plus shipping, without refunded sales', async () => {
+  const admin = await owner();
+  await commission(10);
+  await sale(); // 8000 + 2000
+  await sale({ status: 'escrow_held', amount: 5000, shipping: 0 });
+  await sale({ status: 'refunded' });
+  await sale({ status: 'cancelled' });
+  await sale({ status: 'pending_payment' });
+
+  const { financial } = (await call('admin/analytics', { as: admin, query: { period: '30d' } })).body;
+  assert.equal(financial.platformRevenueByCurrency[0].amount, 1500);
+  assert.equal(financial.gmvByCurrency[0].amount, 21000, 'gross value still counts the refunded sale');
+});
+
+test('a period with only refunded sales has no platform revenue', async () => {
+  const admin = await owner();
+  await commission(10);
+  await sale({ status: 'refunded' });
+  const { financial } = (await call('admin/analytics', { as: admin, query: { period: '30d' } })).body;
+  assert.equal(financial.platformRevenueByCurrency[0].amount, 0);
+});
+
 // --- Manual payouts ---------------------------------------------------------
 
 const commission = (rate) => sql`INSERT INTO platform_settings (key, value) VALUES ('commission_rate', ${String(rate)})

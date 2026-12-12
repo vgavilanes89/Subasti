@@ -1,6 +1,7 @@
-// Tells the admins when money has to be moved by hand. Each alert goes to every
-// admin's notification bell and email, once per order. Bank details are never
-// put in the message: they are on the admin screens.
+// Tells the staff when something is waiting for them, above all money that has to
+// be moved by hand. Each alert goes to the notification bell and email of those
+// allowed to act on it, once per key. Bank details are never put in the message:
+// they are on the admin screens.
 import { createNotification, formatMoney } from './notify.js';
 import { ORDER_STATUS } from '../../src/data/escrow.js';
 import { can } from '../../src/data/staffRoles.js';

@@ -63,7 +63,8 @@ export default async function handler(req, res) {
     getCommissionRate(sql),
     sql`SELECT status, COUNT(*)::int AS count FROM orders GROUP BY status`,
     sql`
-      SELECT currency, SUM(amount) AS total, COUNT(*)::int AS orders
+      SELECT currency, SUM(amount) AS total, COUNT(*)::int AS orders,
+        SUM(amount + shipping_cost) FILTER (WHERE status <> 'refunded') AS commissionable
       FROM orders WHERE status = ANY(${PAID_STATUSES}) AND purchased_at >= ${periodStart}
       GROUP BY currency
     `,
@@ -134,7 +135,8 @@ export default async function handler(req, res) {
 
   // --- Financial ---
   const gmvByCurrency = groupMoney(gmvRows);
-  const platformRevenueByCurrency = gmvByCurrency.map((r) => ({ currency: r.currency, amount: r.amount * (commissionRate / 100) }));
+  // Commission is kept on what a sale pays out: item and shipping, unless refunded.
+  const platformRevenueByCurrency = gmvRows.map((r) => ({ currency: r.currency, amount: toNum(r.commissionable) * (commissionRate / 100) }));
   const aovByCurrency = gmvByCurrency.map((r) => ({ currency: r.currency, amount: r.orders ? r.amount / r.orders : 0 }));
   const refundsByCurrency = groupMoney(refundRows);
   const payoutsByCurrency = groupMoney(payoutRows);
