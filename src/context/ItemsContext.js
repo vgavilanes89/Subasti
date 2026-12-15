@@ -123,6 +123,13 @@ export const ItemsProvider = ({ children }) => {
         return updated;
     };
 
+    // Runs an auction that ended without a sale again, as the same listing.
+    const relistMyListing = async (id, days) => {
+        const updated = await itemsService.relistListing(id, days);
+        replaceItem(updated);
+        return updated;
+    };
+
     const removeMyListing = async (id) => {
         await itemsService.removeListing(id);
         dropItem(id);
@@ -153,7 +160,7 @@ export const ItemsProvider = ({ children }) => {
     return (
         <ItemsContext.Provider value={{
             items, itemsById: byId, myListings, upsertItems, loadItems, loadItem, loadMyListings,
-            updateMyListing, removeMyListing, addItem, removeItem, replaceItem, placeBid: placeBidOnItem,
+            updateMyListing, relistMyListing, removeMyListing, addItem, removeItem, replaceItem, placeBid: placeBidOnItem,
             favorites, toggleFav, isFav,
         }}>
             {children}

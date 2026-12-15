@@ -10,6 +10,7 @@ import {
 //   GET                                  what may be edited or removed right now
 //   POST {action:'update', id, ...form}  edit (auctions only before the first bid)
 //   POST {action:'remove', id}           take the listing down
+//   POST {action:'relist', id, auctionDuration}  run an unsold auction again
 export default async function handler(req, res) {
   const userId = await getActiveUserId(req);
   if (!userId) {
@@ -72,6 +73,29 @@ export default async function handler(req, res) {
     }
     if (!done[0]) return res.status(409).json({ error: 'LISTING_CHANGED' });
     return res.status(200).json({ id });
+  }
+
+  if (body.action === 'relist') {
+    if (!state.canRelist) return res.status(409).json({ error: 'NOT_RELISTABLE' });
+    const days = Number(body.auctionDuration);
+    if (!AUCTION_DAYS.includes(days)) return res.status(400).json({ error: 'DURATION_REQUIRED' });
+
+    // The same listing starts over at its starting price with nobody leading. The
+    // guards mean a sale or bid that lands right now wins over the relist.
+    const relisted = await sql`
+      UPDATE items SET
+        end_at = ${new Date(Date.now() + days * DAY_MS)}, current_bid = price, bids = 0, highest_bidder_id = NULL,
+        relisted_at = now(), updated_at = now(), updated_by = ${userId}
+      WHERE id = ${id} AND sale_type = 'auc' AND removed_at IS NULL AND end_at < now()
+        AND bids IS NOT DISTINCT FROM ${row.bids}
+        AND highest_bidder_id IS NOT DISTINCT FROM ${row.highest_bidder_id}
+        AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.item_id = items.id AND o.status NOT IN ('cancelled', 'refunded'))
+      RETURNING *
+    `;
+    if (!relisted[0]) return res.status(409).json({ error: 'LISTING_CHANGED' });
+    // The earlier bids stay on record, but no longer count for anyone.
+    await sql`UPDATE bid_history SET cancelled_at = now() WHERE item_id = ${id} AND cancelled_at IS NULL`;
+    return res.status(200).json(toPublicItem(relisted[0], { includeReserve: true }));
   }
 
   if (body.action !== 'update') {

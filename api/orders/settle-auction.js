@@ -64,7 +64,8 @@ export default async function handler(req, res) {
   // Idempotent, and safe against a genuine race (two concurrent requests for
   // the same item+buyer — e.g. React StrictMode's double-invoked effect, two
   // open tabs, or a fast double-click): a partial unique index on
-  // (item_id, buyer_id) WHERE order_type='auction_won' makes the insert
+  // (item_id, buyer_id) WHERE order_type='auction_won' (and not cancelled or
+  // refunded: sql/041) makes the insert
   // itself the guard, rather than a separate SELECT-then-INSERT that both
   // requests could pass before either one commits.
   const now = Date.now();
@@ -78,7 +79,7 @@ export default async function handler(req, res) {
       ${amount}, ${item.currency || 'CRC'}, ${shippingCost}, ${ORDER_STATUS.PENDING_PAYMENT},
       ${fulfillment}, 'auction_won', to_timestamp(${now + ESCROW_WINDOW_MS} / 1000.0), to_timestamp(${now} / 1000.0)
     )
-    ON CONFLICT (item_id, buyer_id) WHERE order_type = 'auction_won' DO NOTHING
+    ON CONFLICT DO NOTHING
     RETURNING *
   `;
 
@@ -87,9 +88,12 @@ export default async function handler(req, res) {
   }
 
   // Lost the race — an order already exists (from the other concurrent
-  // request); return that one instead of erroring.
+  // request); return that one instead of erroring. One that fell through only
+  // if there is no other.
   const existing = await sql`
     SELECT * FROM orders WHERE item_id = ${item.id} AND buyer_id = ${userId} AND order_type = 'auction_won'
+    ORDER BY (status IN ('cancelled', 'refunded')), purchased_at DESC LIMIT 1
   `;
+  if (!existing[0]) return res.status(409).json({ error: 'ORDER_UNAVAILABLE' });
   return res.status(200).json(toPublicOrder(existing[0]));
 }

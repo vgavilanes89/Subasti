@@ -190,9 +190,11 @@ const SellerDashboard = ({ user, users, items, loc }) => {
 
     // What each listing may still have done to it. Re-read when the listings
     // change, e.g. a bid arrives and locks an auction.
-    const { removeMyListing } = useItems();
+    const { removeMyListing, relistMyListing } = useItems();
     const [listingStates, setListingStates] = useState({});
     const [removingId, setRemovingId] = useState(null);
+    const [relistDays, setRelistDays] = useState({});
+    const [relistingId, setRelistingId] = useState(null);
     useEffect(() => {
         let cancelled = false;
         fetchMyListingStates()
@@ -215,6 +217,26 @@ const SellerDashboard = ({ user, users, items, loc }) => {
             fetchMyListingStates().then(setListingStates).catch(() => {});
         } finally {
             setRemovingId(null);
+        }
+    };
+
+    const handleRelist = async (item) => {
+        const days = relistDays[item.id] || '7';
+        if (item.bids > 0) {
+            const question = loc === 'en'
+                ? `Relist "${item.title}" for ${days} day(s)? It starts again at the starting price and the earlier bids are cleared.`
+                : `¿Volver a publicar "${item.title}" por ${days} día(s)? Empieza de nuevo en el precio inicial y se borran las ofertas anteriores.`;
+            if (!window.confirm(question)) return;
+        }
+        setRelistingId(item.id);
+        try {
+            await relistMyListing(item.id, days);
+        } catch (err) {
+            alert(listingErrorText(err.message, loc)
+                || (loc === 'en' ? 'Could not relist the auction. Please try again.' : 'No se pudo volver a publicar la subasta. Intenta de nuevo.'));
+            fetchMyListingStates().then(setListingStates).catch(() => {});
+        } finally {
+            setRelistingId(null);
         }
     };
 
@@ -426,7 +448,23 @@ const SellerDashboard = ({ user, users, items, loc }) => {
                                                                 {loc === 'en' ? 'Delete' : 'Eliminar'}
                                                             </button>
                                                         )}
-                                                        {listingStates[item.id].editBlocked && (
+                                                        {listingStates[item.id].canRelist && (
+                                                            <span className="seller-relist">
+                                                                <select
+                                                                    value={relistDays[item.id] || '7'}
+                                                                    onChange={(e) => setRelistDays(prev => ({ ...prev, [item.id]: e.target.value }))}
+                                                                    aria-label={loc === 'en' ? 'How long to run it again' : 'Cuánto tiempo volver a publicarla'}
+                                                                >
+                                                                    {['1', '3', '7', '15', '21'].map(d => (
+                                                                        <option key={d} value={d}>{loc === 'en' ? `${d} ${d === '1' ? 'day' : 'days'}` : `${d} ${d === '1' ? 'día' : 'días'}`}</option>
+                                                                    ))}
+                                                                </select>
+                                                                <button type="button" className="seller-link-btn" disabled={relistingId === item.id} onClick={() => handleRelist(item)}>
+                                                                    {relistingId === item.id ? '…' : (loc === 'en' ? 'Relist' : 'Volver a publicar')}
+                                                                </button>
+                                                            </span>
+                                                        )}
+                                                        {listingStates[item.id].editBlocked && !listingStates[item.id].canRelist && (
                                                             <p className="seller-listing-note">{listingErrorText(listingStates[item.id].editBlocked, loc)}</p>
                                                         )}
                                                     </div>

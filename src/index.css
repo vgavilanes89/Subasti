@@ -513,6 +513,19 @@ code {
   min-width: 9rem;
 }
 
+.seller-relist {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.seller-relist select {
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.25rem;
+  font-size: 0.875rem;
+}
+
 .seller-link-btn--danger {
   color: #b91c1c;
 }

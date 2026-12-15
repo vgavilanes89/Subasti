@@ -26,6 +26,10 @@ const MESSAGES = {
         en: 'Something changed on this listing just now (for example, a new bid). Reload and try again.',
         es: 'Algo cambió en esta publicación hace un momento (por ejemplo, una nueva oferta). Recarga e intenta de nuevo.',
     },
+    NOT_RELISTABLE: {
+        en: 'This auction can\'t be relisted: it is still running, sold, or has a winner who still has to pay.',
+        es: 'Esta subasta no se puede volver a publicar: sigue activa, se vendió o tiene un ganador que aún debe pagar.',
+    },
     DURATION_REQUIRED: {
         en: 'Choose how long the auction should run again.',
         es: 'Elige cuánto tiempo debe volver a durar la subasta.',

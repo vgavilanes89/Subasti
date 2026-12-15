@@ -252,7 +252,7 @@ export default async function handler(req, res) {
           ${fulfillment}, 'auction_won', to_timestamp(${now + ESCROW_WINDOW_MS} / 1000.0), to_timestamp(${now} / 1000.0),
           ${address ? JSON.stringify(address) : null}
         )
-        ON CONFLICT (item_id, buyer_id) WHERE order_type = 'auction_won' DO NOTHING
+        ON CONFLICT DO NOTHING
         RETURNING *
       `;
       if (!rows[0]) return res.status(409).json({ error: 'ALREADY_SOLD' });

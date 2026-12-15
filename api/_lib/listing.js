@@ -102,36 +102,61 @@ export async function saveFitments(sql, row, { fitsAll, fitments }) {
 // Orders in these states no longer count as a sale.
 const FELL_THROUGH = [ORDER_STATUS.CANCELLED, ORDER_STATUS.REFUNDED];
 
-// What a seller may do with a listing right now. Each value is null (allowed)
-// or the reason it isn't. `row` is the items row; `orders` the orders for it.
-export function listingState(row, { orders = [], pendingOffer = false, now = Date.now() } = {}) {
-  const locked = (reason) => ({ editBlocked: reason, removeBlocked: reason });
-  if (pendingOffer) return locked('OFFER_PENDING');
-
-  const sold = orders.some((o) => !FELL_THROUGH.includes(o.status));
-  if (row.sale_type !== 'auc') return { editBlocked: null, removeBlocked: null };
-
-  const ended = Boolean(row.end_at) && new Date(row.end_at).getTime() < now;
+// Where an auction stands. A relisted auction starts over: orders from its
+// earlier run (they fell through, or it could not have been relisted) do not
+// say anything about the current one, except that nothing was sold.
+function auctionFacts(row, { orders = [], now = Date.now() } = {}) {
+  const runStart = row.relisted_at ? new Date(row.relisted_at).getTime() : null;
+  const thisRun = runStart === null
+    ? orders
+    : orders.filter((o) => !o.purchased_at || new Date(o.purchased_at).getTime() >= runStart);
   const hasBids = Number(row.bids) > 0;
-  // People have committed to this price and this description.
-  if (hasBids && !ended) return locked('HAS_BIDS');
-
-  const boughtOutright = orders.some((o) => o.order_type === 'buy_now');
+  const boughtOutright = thisRun.some((o) => o.order_type === 'buy_now');
   const reserveMet = row.reserve_price === null || row.reserve_price === undefined
     || Number(row.current_bid) >= Number(row.reserve_price);
-  // The winner's order is only created when they come to pay.
-  if (hasBids && row.highest_bidder_id && reserveMet && !boughtOutright && orders.length === 0) {
-    return locked('HAS_WINNER');
-  }
-  if (sold) return { editBlocked: 'SOLD', removeBlocked: null };
-  if (hasBids) return { editBlocked: 'HAS_BIDS', removeBlocked: null };
+  return {
+    ended: Boolean(row.end_at) && new Date(row.end_at).getTime() < now,
+    hasBids,
+    sold: orders.some((o) => !FELL_THROUGH.includes(o.status)),
+    // The winner's order is only created when they come to pay.
+    winnerToPay: Boolean(hasBids && row.highest_bidder_id && reserveMet && !boughtOutright && thisRun.length === 0),
+  };
+}
+
+function editState(row, opts) {
+  const locked = (reason) => ({ editBlocked: reason, removeBlocked: reason });
+  if (opts.pendingOffer) return locked('OFFER_PENDING');
+  if (row.sale_type !== 'auc') return { editBlocked: null, removeBlocked: null };
+
+  const facts = auctionFacts(row, opts);
+  // People have committed to this price and this description.
+  if (facts.hasBids && !facts.ended) return locked('HAS_BIDS');
+  if (facts.winnerToPay) return locked('HAS_WINNER');
+  if (facts.sold) return { editBlocked: 'SOLD', removeBlocked: null };
+  if (facts.hasBids) return { editBlocked: 'HAS_BIDS', removeBlocked: null };
   return { editBlocked: null, removeBlocked: null };
+}
+
+// An auction that ended without a sale and nobody is still owed it: no bids, the
+// reserve was not met, or the winner's order fell through.
+function canRelist(row, opts) {
+  if (opts.pendingOffer || row.sale_type !== 'auc' || row.removed_at) return false;
+  const facts = auctionFacts(row, opts);
+  return facts.ended && !facts.sold && !facts.winnerToPay;
+}
+
+// What a seller may do with a listing right now. Each value is null (allowed)
+// or the reason it isn't; canRelist is a plain yes or no. `row` is the items row;
+// `orders` the orders for it.
+export function listingState(row, { orders = [], pendingOffer = false, now = Date.now() } = {}) {
+  const opts = { orders, pendingOffer, now };
+  return { ...editState(row, opts), canRelist: canRelist(row, opts) };
 }
 
 // The orders and open second-chance offers behind a set of listings.
 export async function loadListingRefs(sql, itemIds) {
   if (itemIds.length === 0) return { ordersFor: () => [], hasPendingOffer: () => false };
-  const orders = await sql`SELECT item_id, status, order_type FROM orders WHERE item_id = ANY(${itemIds})`;
+  const orders = await sql`SELECT item_id, status, order_type, purchased_at FROM orders WHERE item_id = ANY(${itemIds})`;
   const offers = await sql`
     SELECT item_id FROM second_chance_offers
     WHERE item_id = ANY(${itemIds}) AND status = 'pending' AND expires_at > now()

@@ -132,7 +132,7 @@ export async function releaseUnpaidWins(sql, userId) {
         ${item.current_bid}, ${item.currency || 'CRC'}, 0, 'cancelled',
         ${item.shipping_ship ? 'ship' : 'pickup'}, 'auction_won', now(), now()
       )
-      ON CONFLICT (item_id, buyer_id) WHERE order_type = 'auction_won' DO NOTHING
+      ON CONFLICT DO NOTHING
       RETURNING id
     `;
     if (inserted[0]) released.set(item.id, { sellerId: item.seller_id, title: item.title });

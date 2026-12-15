@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  call, makeUser, makeListing, makeAuction, bid, listingForm, row, sql,
+  call, makeUser, makeListing, makeAuction, bid, endAuction, ordersFor, listingForm, row, sql,
 } from '../support/app.mjs';
 import { deleted } from '../support/blob.mjs';
 
@@ -101,4 +101,103 @@ test('link previews describe the listing safely', async () => {
   const gone = await preview(item.id);
   assert.equal(gone.status, 404);
   assert.equal(gone.body.includes('for sale'), false);
+});
+
+// --- Relisting an auction that did not sell ---------------------------------
+
+const stateOf = async (who, item) => (await call('items/mine', { as: who })).body.listings[item.id];
+const relist = (who, item, auctionDuration = 7) => manage(who, item, 'relist', { auctionDuration });
+const settle = (who, item) => call('orders/settle-auction', { as: who, body: { itemId: item.id } });
+
+test('an auction nobody bid on can be run again as the same listing', async () => {
+  const seller = await makeUser();
+  const item = await makeAuction(seller, { price: 5000 });
+  assert.equal((await stateOf(seller, item)).canRelist, false, 'still running');
+  assert.equal((await relist(seller, item)).status, 409);
+
+  await endAuction(item);
+  assert.equal((await stateOf(seller, item)).canRelist, true);
+  assert.equal((await relist(seller, item, 4)).status, 400, 'only the lengths on offer');
+  const res = await relist(seller, item, 7);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.id, item.id);
+  const days = (res.body.endAt - Date.now()) / 86400000;
+  assert.ok(days > 6.9 && days <= 7, `ends in ${days} days`);
+  assert.equal(res.body.currentBid, 5000);
+  assert.equal((await stateOf(seller, item)).canRelist, false, 'running again');
+  assert.equal((await relist(seller, item)).status, 409);
+});
+
+test('an auction that missed its reserve starts over with its bids cleared', async () => {
+  const [seller, ben, other] = [await makeUser(), await makeUser(), await makeUser()];
+  const item = await makeAuction(seller, { price: 5000, reservePrice: 20000 });
+  assert.equal((await bid(ben, item, 6000)).status, 200);
+  assert.equal((await relist(seller, item)).status, 409, 'not while it runs');
+  await endAuction(item);
+
+  assert.equal((await manage(seller, item, 'update', listingForm({ saleType: 'auc' }))).status, 409, 'bids still stop editing');
+  assert.equal((await relist(other, item)).status, 404, 'only its seller');
+  const res = await relist(seller, item, 3);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const stored = await row('items', item.id);
+  assert.equal(stored.bids, 0);
+  assert.equal(stored.highest_bidder_id, null);
+  assert.equal(Number(stored.current_bid), 5000);
+  assert.equal(Number(stored.reserve_price), 20000, 'the reserve stays');
+  assert.ok(stored.relisted_at);
+
+  const kept = await sql`SELECT cancelled_at FROM bid_history WHERE item_id = ${item.id}`;
+  assert.equal(kept.length, 1, 'the old bid is kept');
+  assert.ok(kept[0].cancelled_at, 'but no longer counts');
+  assert.equal((await call('account/my-bids', { as: ben })).body.length, 0, 'it is no longer among the old bidder\'s bids');
+
+  assert.equal((await bid(other, item, 5000)).status, 400, 'bidding starts again at the starting price');
+  assert.equal((await bid(other, item, 5500)).status, 200);
+});
+
+test('an auction is not relisted while someone is owed it, or once it sold', async () => {
+  const [seller, ben] = [await makeUser(), await makeUser()];
+  const item = await makeAuction(seller, { price: 5000 });
+  await bid(ben, item, 6000);
+  await endAuction(item);
+  assert.equal((await stateOf(seller, item)).canRelist, false, 'the winner has yet to pay');
+  assert.equal((await relist(seller, item)).status, 409);
+
+  assert.equal((await settle(ben, item)).status, 201);
+  assert.equal((await stateOf(seller, item)).canRelist, false, 'the winner has an order');
+  assert.equal((await relist(seller, item)).status, 409);
+
+  const bought = await makeAuction(seller, { price: 5000 });
+  await endAuction(bought);
+  await sql`INSERT INTO orders (id, buyer_id, seller_id, item_id, item_title, amount, currency, shipping_cost, status, fulfillment, order_type, purchased_at)
+    VALUES ('ord_bought', ${ben.id}, ${seller.id}, ${bought.id}, 'Bought', 5000, 'CRC', 0, 'escrow_held', 'pickup', 'buy_now', now())`;
+  assert.equal((await stateOf(seller, bought)).canRelist, false, 'sold');
+  assert.equal((await relist(seller, bought)).status, 409);
+
+  const fixed = await makeListing(seller);
+  assert.equal((await stateOf(seller, fixed)).canRelist, false, 'only auctions');
+});
+
+test('a winner who never paid can be passed over, and may win again after the relist', async () => {
+  const [seller, ben] = [await makeUser(), await makeUser()];
+  const item = await makeAuction(seller, { price: 5000 });
+  await bid(ben, item, 6000);
+  await endAuction(item);
+  assert.equal((await settle(ben, item)).status, 201);
+  await sql`UPDATE orders SET status = 'cancelled' WHERE item_id = ${item.id}`; // what cancelling an unpaid order does
+
+  assert.equal((await stateOf(seller, item)).canRelist, true);
+  assert.equal((await relist(seller, item, 3)).status, 200);
+
+  assert.equal((await bid(ben, item, 5500)).status, 200);
+  await endAuction(item);
+  const after = await stateOf(seller, item);
+  assert.equal(after.editBlocked, 'HAS_WINNER', 'the new winner is owed it, whatever happened before');
+  assert.equal(after.canRelist, false);
+
+  const again = await settle(ben, item);
+  assert.equal(again.status, 201, 'a fresh order, not the cancelled one');
+  assert.equal(again.body.amount, 5500);
+  assert.notEqual(again.body.status, 'cancelled');
+  assert.equal((await ordersFor(item)).length, 2);
 });

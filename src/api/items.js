@@ -103,3 +103,4 @@ const manageListing = async (body) => {
 
 export const updateListing = (id, fields) => manageListing({ ...fields, action: 'update', id });
 export const removeListing = (id) => manageListing({ action: 'remove', id });
+export const relistListing = (id, days) => manageListing({ action: 'relist', id, auctionDuration: days });

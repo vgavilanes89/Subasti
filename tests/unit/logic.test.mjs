@@ -45,14 +45,29 @@ test('what a seller may do with a listing', () => {
   const state = (row, extra) => listingState(row, { now, ...extra });
   const ended = { end_at: new Date(now - DAY), bids: 2, highest_bidder_id: '7' };
 
-  assert.deepEqual(state({ sale_type: 'buy' }, { orders: [{ status: 'completed' }] }), { editBlocked: null, removeBlocked: null });
-  assert.deepEqual(state(auction()), { editBlocked: null, removeBlocked: null });
+  const free = { editBlocked: null, removeBlocked: null, canRelist: false };
+  assert.deepEqual(state({ sale_type: 'buy' }, { orders: [{ status: 'completed' }] }), free);
+  assert.deepEqual(state(auction()), free);
   assert.equal(state(auction({ bids: 1, highest_bidder_id: '7' })).removeBlocked, 'HAS_BIDS');
   assert.equal(state(auction(ended)).removeBlocked, 'HAS_WINNER');
   assert.equal(state(auction({ ...ended, reserve_price: 500 })).removeBlocked, null);
   assert.equal(state(auction(ended), { orders: [{ status: 'cancelled', order_type: 'auction_won' }] }).removeBlocked, null);
   assert.equal(state(auction(ended), { orders: [{ status: 'completed', order_type: 'auction_won' }] }).editBlocked, 'SOLD');
   assert.equal(state({ sale_type: 'buy' }, { pendingOffer: true }).removeBlocked, 'OFFER_PENDING');
+
+  // Relisting: ended with nothing sold and nobody still owed it.
+  const relistable = (row, extra) => state(row, extra).canRelist;
+  assert.equal(relistable(auction({ bids: 0 })), false, 'still running');
+  assert.equal(relistable(auction({ end_at: new Date(now - DAY) })), true, 'no bids');
+  assert.equal(relistable(auction({ ...ended, reserve_price: 500 })), true, 'reserve not met');
+  assert.equal(relistable(auction(ended)), false, 'the winner has yet to pay');
+  assert.equal(relistable(auction(ended), { orders: [{ status: 'cancelled', order_type: 'auction_won' }] }), true, 'the winner never paid');
+  assert.equal(relistable(auction(ended), { orders: [{ status: 'pending_payment', order_type: 'auction_won' }] }), false, 'an order is open');
+  assert.equal(relistable(auction({ end_at: new Date(now - DAY) }), { pendingOffer: true }), false);
+  const again = { ...ended, relisted_at: new Date(now - DAY / 2) };
+  const oldOrder = { status: 'cancelled', order_type: 'auction_won', purchased_at: new Date(now - 3 * DAY) };
+  assert.equal(relistable(auction(again), { orders: [oldOrder] }), false, 'a winner of the new run, whatever happened to the old one');
+  assert.equal(state(auction(again), { orders: [oldOrder] }).editBlocked, 'HAS_WINNER');
 });
 
 test('listing input is checked and cleaned', () => {
