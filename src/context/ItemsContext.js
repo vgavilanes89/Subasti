@@ -124,8 +124,8 @@ export const ItemsProvider = ({ children }) => {
     };
 
     // Runs an auction that ended without a sale again, as the same listing.
-    const relistMyListing = async (id, days) => {
-        const updated = await itemsService.relistListing(id, days);
+    const relistMyListing = async (id, fields) => {
+        const updated = await itemsService.relistListing(id, fields);
         replaceItem(updated);
         return updated;
     };

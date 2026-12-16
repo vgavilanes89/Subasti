@@ -26,6 +26,14 @@ const MESSAGES = {
         en: 'Something changed on this listing just now (for example, a new bid). Reload and try again.',
         es: 'Algo cambió en esta publicación hace un momento (por ejemplo, una nueva oferta). Recarga e intenta de nuevo.',
     },
+    BUY_NOW_TOO_LOW: {
+        en: 'The Buy Now price must be at least 15% higher than the starting price.',
+        es: 'El precio de Compra Inmediata debe ser al menos 15% más alto que el precio inicial.',
+    },
+    INVALID_PRICE: {
+        en: 'Enter a price greater than zero.',
+        es: 'Ingresa un precio mayor que cero.',
+    },
     NOT_RELISTABLE: {
         en: 'This auction can\'t be relisted: it is still running, sold, or has a winner who still has to pay.',
         es: 'Esta subasta no se puede volver a publicar: sigue activa, se vendió o tiene un ganador que aún debe pagar.',

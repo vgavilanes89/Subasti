@@ -10,7 +10,8 @@ import {
 //   GET                                  what may be edited or removed right now
 //   POST {action:'update', id, ...form}  edit (auctions only before the first bid)
 //   POST {action:'remove', id}           take the listing down
-//   POST {action:'relist', id, auctionDuration}  run an unsold auction again
+//   POST {action:'relist', id, auctionDuration, price?, reservePrice?, buyNowPrice?}  run an unsold auction
+//                                        again (a price left out stays; '' clears a reserve or Buy Now)
 export default async function handler(req, res) {
   const userId = await getActiveUserId(req);
   if (!userId) {
@@ -80,11 +81,32 @@ export default async function handler(req, res) {
     const days = Number(body.auctionDuration);
     if (!AUCTION_DAYS.includes(days)) return res.status(400).json({ error: 'DURATION_REQUIRED' });
 
-    // The same listing starts over at its starting price with nobody leading. The
-    // guards mean a sale or bid that lands right now wins over the relist.
+    // The same listing starts over at its starting price with nobody leading; the
+    // seller may change the prices now rather than in a second step.
+    let price = Number(row.price);
+    if (body.price !== undefined && body.price !== null && body.price !== '') {
+      price = Number(body.price);
+      if (!Number.isFinite(price) || price <= 0) return res.status(400).json({ error: 'INVALID_PRICE' });
+    }
+    const optionalPrice = (given, current) => {
+      if (given === undefined) return { value: current };
+      if (given === null || given === '') return { value: null };
+      const n = Number(given);
+      return Number.isFinite(n) && n > 0 ? { value: n } : { error: true };
+    };
+    const reserve = optionalPrice(body.reservePrice, row.reserve_price);
+    const buyNow = optionalPrice(body.buyNowPrice, row.buy_now_price);
+    if (reserve.error || buyNow.error) return res.status(400).json({ error: 'INVALID_PRICE' });
+    // The same rule as the Sell form.
+    if (buyNow.value !== null && (body.price !== undefined || body.buyNowPrice !== undefined) && Number(buyNow.value) < price * 1.15) {
+      return res.status(400).json({ error: 'BUY_NOW_TOO_LOW' });
+    }
+
+    // The guards mean a sale or bid that lands right now wins over the relist.
     const relisted = await sql`
       UPDATE items SET
-        end_at = ${new Date(Date.now() + days * DAY_MS)}, current_bid = price, bids = 0, highest_bidder_id = NULL,
+        end_at = ${new Date(Date.now() + days * DAY_MS)}, price = ${price}, current_bid = ${price},
+        reserve_price = ${reserve.value}, buy_now_price = ${buyNow.value}, bids = 0, highest_bidder_id = NULL,
         relisted_at = now(), updated_at = now(), updated_by = ${userId}
       WHERE id = ${id} AND sale_type = 'auc' AND removed_at IS NULL AND end_at < now()
         AND bids IS NOT DISTINCT FROM ${row.bids}

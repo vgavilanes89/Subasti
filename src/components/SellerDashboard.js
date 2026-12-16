@@ -26,6 +26,7 @@ import OrderReview from './OrderReview';
 import { fetchMyListingStates } from '../api/items';
 import { listingErrorText } from '../data/listingMessages';
 import ListingImage from './ListingImage';
+import RelistDialog from './RelistDialog';
 
 const sumByCurrency = (entries, getAmount) =>
     entries.reduce((acc, entry) => {
@@ -193,8 +194,7 @@ const SellerDashboard = ({ user, users, items, loc }) => {
     const { removeMyListing, relistMyListing } = useItems();
     const [listingStates, setListingStates] = useState({});
     const [removingId, setRemovingId] = useState(null);
-    const [relistDays, setRelistDays] = useState({});
-    const [relistingId, setRelistingId] = useState(null);
+    const [relisting, setRelisting] = useState(null);
     useEffect(() => {
         let cancelled = false;
         fetchMyListingStates()
@@ -220,24 +220,15 @@ const SellerDashboard = ({ user, users, items, loc }) => {
         }
     };
 
-    const handleRelist = async (item) => {
-        const days = relistDays[item.id] || '7';
-        if (item.bids > 0) {
-            const question = loc === 'en'
-                ? `Relist "${item.title}" for ${days} day(s)? It starts again at the starting price and the earlier bids are cleared.`
-                : `¿Volver a publicar "${item.title}" por ${days} día(s)? Empieza de nuevo en el precio inicial y se borran las ofertas anteriores.`;
-            if (!window.confirm(question)) return;
-        }
-        setRelistingId(item.id);
+    // Throws when the server refuses, so the dialog can say why.
+    const handleRelist = async (fields) => {
         try {
-            await relistMyListing(item.id, days);
+            await relistMyListing(relisting.id, fields);
         } catch (err) {
-            alert(listingErrorText(err.message, loc)
-                || (loc === 'en' ? 'Could not relist the auction. Please try again.' : 'No se pudo volver a publicar la subasta. Intenta de nuevo.'));
             fetchMyListingStates().then(setListingStates).catch(() => {});
-        } finally {
-            setRelistingId(null);
+            throw err;
         }
+        setRelisting(null);
     };
 
     const activeListings = useMemo(
@@ -449,20 +440,9 @@ const SellerDashboard = ({ user, users, items, loc }) => {
                                                             </button>
                                                         )}
                                                         {listingStates[item.id].canRelist && (
-                                                            <span className="seller-relist">
-                                                                <select
-                                                                    value={relistDays[item.id] || '7'}
-                                                                    onChange={(e) => setRelistDays(prev => ({ ...prev, [item.id]: e.target.value }))}
-                                                                    aria-label={loc === 'en' ? 'How long to run it again' : 'Cuánto tiempo volver a publicarla'}
-                                                                >
-                                                                    {['1', '3', '7', '15', '21'].map(d => (
-                                                                        <option key={d} value={d}>{loc === 'en' ? `${d} ${d === '1' ? 'day' : 'days'}` : `${d} ${d === '1' ? 'día' : 'días'}`}</option>
-                                                                    ))}
-                                                                </select>
-                                                                <button type="button" className="seller-link-btn" disabled={relistingId === item.id} onClick={() => handleRelist(item)}>
-                                                                    {relistingId === item.id ? '…' : (loc === 'en' ? 'Relist' : 'Volver a publicar')}
-                                                                </button>
-                                                            </span>
+                                                            <button type="button" className="seller-link-btn" onClick={() => setRelisting(item)}>
+                                                                {loc === 'en' ? 'Relist' : 'Volver a publicar'}
+                                                            </button>
                                                         )}
                                                         {listingStates[item.id].editBlocked && !listingStates[item.id].canRelist && (
                                                             <p className="seller-listing-note">{listingErrorText(listingStates[item.id].editBlocked, loc)}</p>
@@ -609,6 +589,9 @@ const SellerDashboard = ({ user, users, items, loc }) => {
                     userEmail={user.email}
                 />
             </div>
+            {relisting && (
+                <RelistDialog item={relisting} loc={loc} onClose={() => setRelisting(null)} onRelist={handleRelist} />
+            )}
         </div>
     );
 };

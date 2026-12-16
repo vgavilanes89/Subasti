@@ -201,3 +201,49 @@ test('a winner who never paid can be passed over, and may win again after the re
   assert.notEqual(again.body.status, 'cancelled');
   assert.equal((await ordersFor(item)).length, 2);
 });
+
+test('relisting can change the starting price, reserve and Buy Now price', async () => {
+  const [seller, ben] = [await makeUser(), await makeUser()];
+  const item = await makeAuction(seller, { price: 5000, reservePrice: 20000, buyNowPrice: 30000 });
+  await bid(ben, item, 6000);
+  await endAuction(item);
+  const stored = () => row('items', item.id);
+
+  assert.equal((await relist(seller, item, 7)).status, 200);
+  let now = await stored();
+  assert.deepEqual([Number(now.price), Number(now.current_bid), Number(now.reserve_price), Number(now.buy_now_price)], [5000, 5000, 20000, 30000], 'nothing changes unless asked');
+
+  await endAuction(item);
+  const res = await manage(seller, item, 'relist', { auctionDuration: 3, price: 4000, reservePrice: 12000, buyNowPrice: 9000 });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.deepEqual([res.body.price, res.body.currentBid, res.body.reservePrice, res.body.buyNowPrice], [4000, 4000, 12000, 9000]);
+  assert.equal((await bid(ben, item, 4100)).status, 400, 'the first bid must beat the new price by an increment');
+  assert.equal((await bid(ben, item, 4500)).status, 200);
+
+  await endAuction(item);
+  await sql`UPDATE bid_history SET cancelled_at = now()`; // so no one is owed it
+  await sql`UPDATE items SET bids = 0, highest_bidder_id = NULL WHERE id = ${item.id}`;
+  const cleared = await manage(seller, item, 'relist', { auctionDuration: 7, reservePrice: '', buyNowPrice: null });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.body));
+  now = await stored();
+  assert.equal(now.reserve_price, null);
+  assert.equal(now.buy_now_price, null);
+  assert.equal(Number(now.price), 4000, 'the price stays when it is not sent');
+});
+
+test('relisting refuses prices that make no sense', async () => {
+  const seller = await makeUser();
+  const item = await makeAuction(seller, { price: 5000 });
+  await endAuction(item);
+  for (const body of [{ price: 0 }, { price: -5 }, { price: 'abc' }, { reservePrice: -1 }, { buyNowPrice: 'x' }]) {
+    const res = await manage(seller, item, 'relist', { auctionDuration: 7, ...body });
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(res.body.error, 'INVALID_PRICE');
+  }
+  const low = await manage(seller, item, 'relist', { auctionDuration: 7, price: 5000, buyNowPrice: 5500 });
+  assert.equal(low.body.error, 'BUY_NOW_TOO_LOW', 'at least 15% above the start, as on the Sell form');
+  assert.equal(low.status, 400);
+  assert.equal(Number((await row('items', item.id)).price), 5000, 'nothing was changed');
+  assert.equal((await stateOf(seller, item)).canRelist, true, 'and it can still be relisted');
+  assert.equal((await manage(seller, item, 'relist', { auctionDuration: 7, price: 5000, buyNowPrice: 5750 })).status, 200);
+});
