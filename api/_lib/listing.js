@@ -20,6 +20,17 @@ const positive = (value) => {
   return value && Number.isFinite(n) && n > 0 ? n : null;
 };
 
+// The video address a seller sends. Not sent = keep what there is; empty =
+// remove it; anything else must be a video they uploaded themselves.
+export function parseVideo(sent, userId, current = null) {
+  if (sent === undefined) return { value: current };
+  if (sent === null || sent === '') return { value: null };
+  if (sent === current) return { value: current };
+  const own = new RegExp(`^https://[a-z0-9-]+\\.public\\.blob\\.vercel-storage\\.com/videos/${userId}-[A-Za-z0-9_-]+\\.(mp4|mov|webm)$`);
+  if (typeof sent !== 'string' || sent.length > MAX_IMAGE_URL_CHARS || !own.test(sent)) return { error: 'INVALID_VIDEO' };
+  return { value: sent };
+}
+
 // The fields a seller types into the Sell form, cleaned. Returns { error } or { value }.
 export function parseListingInput(body) {
   const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -180,6 +191,7 @@ export async function deleteUnusedImages(sql, urls) {
     for (const url of candidates) {
       const used = await sql`
         SELECT 1 FROM items WHERE image = ${url} OR images @> ${JSON.stringify([url])}::jsonb
+        UNION ALL SELECT 1 FROM items WHERE video_url = ${url}
         UNION ALL SELECT 1 FROM orders WHERE image = ${url}
         UNION ALL SELECT 1 FROM users WHERE avatar_url = ${url}
         LIMIT 1

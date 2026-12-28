@@ -1,7 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { toPublicItem, generateItemId, generateItemNumber } from '../_lib/items.js';
-import { parseListingInput, saveUsedCondition, saveFitments, DAY_MS } from '../_lib/listing.js';
+import { parseListingInput, parseVideo, saveUsedCondition, saveFitments, DAY_MS } from '../_lib/listing.js';
 import { blockUnconfirmed } from '../_lib/emailConfirm.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -27,6 +27,8 @@ export default async function handler(req, res) {
     title, description, category, subCategory, condition, conditionDetail, currency, price, images,
     shippingShip, shippingLocal, shippingCost, attributes, paymentMethods, usedCondition, fitsAll, fitments,
   } = parsed.value;
+  const video = parseVideo(body.video, userId);
+  if (video.error) return res.status(400).json({ error: video.error });
 
   let quantity = 1;
   let buyNowPrice = null;
@@ -59,12 +61,12 @@ export default async function handler(req, res) {
           id, item_number, title, description, category, sub_category, currency, price, image, images,
           sale_type, condition, condition_detail, seller_id, quantity,
           shipping_ship, shipping_local, shipping_cost, buy_now_price,
-          current_bid, bids, reserve_price, end_at, attributes, payment_methods
+          current_bid, bids, reserve_price, end_at, attributes, payment_methods, video_url
         ) VALUES (
           ${id}, ${itemNumber}, ${title}, ${description}, ${category}, ${subCategory}, ${currency}, ${price}, ${images[0]}, ${JSON.stringify(images)},
           ${saleType}, ${condition}, ${conditionDetail}, ${userId}, ${quantity},
           ${shippingShip}, ${shippingLocal}, ${shippingCost}, ${buyNowPrice},
-          ${currentBid}, ${bids}, ${reservePrice}, ${endAt}, ${JSON.stringify(attributes)}, ${JSON.stringify(paymentMethods)}
+          ${currentBid}, ${bids}, ${reservePrice}, ${endAt}, ${JSON.stringify(attributes)}, ${JSON.stringify(paymentMethods)}, ${video.value}
         )
         RETURNING *
       `;

@@ -31,6 +31,7 @@ const AdminItemEditModal = ({ item, loc, onClose, onSaved }) => {
         paymentMethods: acceptedMethods(item),
     });
     const [saving, setSaving] = useState(false);
+    const [removeVideo, setRemoveVideo] = useState(false);
     const [error, setError] = useState('');
 
     const attributeFields = useMemo(
@@ -90,7 +91,7 @@ const AdminItemEditModal = ({ item, loc, onClose, onSaved }) => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 // If this screen never received the reserve, don't send an empty one (that would delete it).
-                body: JSON.stringify({ id: item.id, ...form, ...(item.reservePrice === undefined && form.reservePrice === '' ? { reservePrice: undefined } : {}) }),
+                body: JSON.stringify({ id: item.id, ...form, ...(item.reservePrice === undefined && form.reservePrice === '' ? { reservePrice: undefined } : {}), ...(removeVideo ? { video: null } : {}) }),
             });
             const body = await res.json();
             if (!res.ok) throw new Error(body.error || 'SAVE_FAILED');
@@ -111,6 +112,22 @@ const AdminItemEditModal = ({ item, loc, onClose, onSaved }) => {
                     <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {item.video && (
+                        <div>
+                            <span className="text-xs font-semibold text-gray-500 block mb-1">Video</span>
+                            {removeVideo ? (
+                                <p className="text-sm text-gray-600">
+                                    {loc === 'en' ? 'The video will be removed when you save.' : 'El video se quitará al guardar.'}{' '}
+                                    <button type="button" onClick={() => setRemoveVideo(false)} className="font-semibold text-blue-600 hover:underline">{loc === 'en' ? 'Undo' : 'Deshacer'}</button>
+                                </p>
+                            ) : (
+                                <>
+                                    <video src={item.video} controls playsInline preload="metadata" className="w-full max-w-xs rounded-lg border bg-black" />
+                                    <button type="button" onClick={() => setRemoveVideo(true)} className="mt-1 text-sm font-semibold text-red-600 hover:underline">{loc === 'en' ? 'Remove video' : 'Quitar video'}</button>
+                                </>
+                            )}
+                        </div>
+                    )}
                     <div>
                         <label className="text-xs font-semibold text-gray-500 block mb-1">{L.itemTitle}</label>
                         <input type="text" value={form.title} onChange={set('title')} className="w-full p-2 border rounded-lg text-sm" required />

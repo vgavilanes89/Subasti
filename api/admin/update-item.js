@@ -1,6 +1,7 @@
 import { getSql } from '../_lib/db.js';
 import { getRequestingAdmin } from '../_lib/admin.js';
 import { toPublicItem, withEditors, sanitizeAttributes, parsePaymentMethods } from '../_lib/items.js';
+import { deleteUnusedImages } from '../_lib/listing.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -46,7 +47,7 @@ export default async function handler(req, res) {
   if (!Number.isFinite(price) || price <= 0) return res.status(400).json({ error: 'INVALID_PRICE' });
 
   const sql = getSql();
-  const existing = await sql`SELECT sale_type, reserve_price, quantity FROM items WHERE id = ${id}`;
+  const existing = await sql`SELECT sale_type, reserve_price, quantity, video_url FROM items WHERE id = ${id}`;
   if (!existing[0]) {
     return res.status(404).json({ error: 'Item not found' });
   }
@@ -93,6 +94,13 @@ export default async function handler(req, res) {
       WHERE id = ${id}
       RETURNING *
     `;
+  }
+
+  // Staff may take a video down; only the seller can add one.
+  if (body.video === null || body.video === '') {
+    const video = existing[0].video_url;
+    rows = await sql`UPDATE items SET video_url = NULL WHERE id = ${id} RETURNING *`;
+    if (video) await deleteUnusedImages(sql, [video]);
   }
 
   const [saved] = await withEditors(sql, rows, [toPublicItem(rows[0], { includeReserve: true, includeDates: true })]);

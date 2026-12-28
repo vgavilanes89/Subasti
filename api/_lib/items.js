@@ -25,6 +25,7 @@ export function toPublicItem(row, { includeReserve = false, includeDates = false
     price: toNum(row.price),
     image: row.image,
     images: row.images || [],
+    video: row.video_url || null,
     saleType: row.sale_type,
     condition: row.condition,
     conditionDetail: row.condition_detail,
@@ -68,10 +69,10 @@ export async function withEditors(sql, rows, items) {
 }
 
 // What a listing card needs, and no more: without the description, the photo
-// list or the extra details. Never carries the reserve price.
+// list, the video or the extra details. Never carries the reserve price.
 export function toCardItem(row) {
   // eslint-disable-next-line no-unused-vars
-  const { description, images, attributes, ...card } = toPublicItem(row);
+  const { description, images, video, attributes, ...card } = toPublicItem(row);
   // The brand is shown in front of the title, so the card carries that one detail.
   return { ...card, brand: typeof attributes?.brand === 'string' ? attributes.brand : '' };
 }

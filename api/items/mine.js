@@ -2,7 +2,7 @@ import { getSql } from '../_lib/db.js';
 import { getActiveUserId } from '../_lib/session.js';
 import { toPublicItem } from '../_lib/items.js';
 import {
-  parseListingInput, listingState, loadListingRefs, deleteUnusedImages, saveUsedCondition, saveFitments, AUCTION_DAYS, DAY_MS,
+  parseListingInput, parseVideo, listingState, loadListingRefs, deleteUnusedImages, saveUsedCondition, saveFitments, AUCTION_DAYS, DAY_MS,
 } from '../_lib/listing.js';
 
 // A seller managing their own listings.
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
   const refs = await loadListingRefs(sql, [id]);
   const orders = refs.ordersFor(id);
   const state = listingState(row, { orders, pendingOffer: refs.hasPendingOffer(id) });
-  const oldImages = [row.image, ...(Array.isArray(row.images) ? row.images : [])];
+  const oldImages = [row.image, ...(Array.isArray(row.images) ? row.images : []), row.video_url];
 
   if (body.action === 'remove') {
     if (state.removeBlocked) return res.status(409).json({ error: state.removeBlocked });
@@ -128,6 +128,8 @@ export default async function handler(req, res) {
   const parsed = parseListingInput(body);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
   const v = parsed.value;
+  const video = parseVideo(body.video, userId, row.video_url);
+  if (video.error) return res.status(400).json({ error: video.error });
   // How a listing sells is fixed once it is published.
   const isAuction = row.sale_type === 'auc';
 
@@ -155,13 +157,13 @@ export default async function handler(req, res) {
       current_bid = ${isAuction ? v.price : null},
       end_at = ${endAt},
       attributes = ${JSON.stringify(v.attributes)}, payment_methods = ${JSON.stringify(v.paymentMethods)},
-      updated_at = now(), updated_by = ${userId}
+      video_url = ${video.value}, updated_at = now(), updated_by = ${userId}
     WHERE id = ${id} AND bids IS NOT DISTINCT FROM ${row.bids}
     RETURNING *
   `;
   if (!updated[0]) return res.status(409).json({ error: 'LISTING_CHANGED' });
 
-  await deleteUnusedImages(sql, oldImages.filter((u) => !v.images.includes(u)));
+  await deleteUnusedImages(sql, oldImages.filter((u) => u !== video.value && !v.images.includes(u)));
   const withCondition = await saveUsedCondition(sql, updated[0], v.usedCondition);
   const saved = await saveFitments(sql, withCondition, { fitsAll: v.fitsAll, fitments: v.fitments });
   return res.status(200).json(toPublicItem(saved, { includeReserve: true }));

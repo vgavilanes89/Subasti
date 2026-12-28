@@ -273,6 +273,10 @@ const ItemViewPage = ({ loc }) => {
     // true / false once ended; null while it isn't known yet.
     const reserveMet = item.reserveMet;
     const images = item.images && item.images.length > 0 ? item.images : [PLACEHOLDER_IMG];
+    // The video, if any, comes after the photos.
+    const slides = images.length + (item.video ? 1 : 0);
+    const slide = Math.min(currentImageIndex, slides - 1);
+    const showingVideo = slide === images.length;
 
     const isOwn = !!user && user.id === item.sellerId;
 
@@ -364,18 +368,25 @@ const ItemViewPage = ({ loc }) => {
                 {/* Image Gallery */}
                 <div className="md:col-span-3">
                     <div className="item-hero group">
-                        <ListingImage src={images[currentImageIndex]} width={640} eager alt={titleWithBrand(item, loc)} className="item-hero-img" />
-                        {images.length > 1 && (
+                        {showingVideo ? (
+                            <video src={item.video} controls autoPlay playsInline preload="metadata" className="item-hero-img bg-black" aria-label={`${titleWithBrand(item, loc)} (video)`} />
+                        ) : (
+                            <ListingImage src={images[slide]} width={640} eager alt={titleWithBrand(item, loc)} className="item-hero-img" />
+                        )}
+                        {slides > 1 && (
                             <div className="absolute top-1/2 w-full flex justify-between px-2 -translate-y-1/2">
-                                <button onClick={() => setCurrentImageIndex((currentImageIndex - 1 + images.length) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all" aria-label={loc === 'en' ? 'Previous photo' : 'Foto anterior'}>←</button>
-                                <button onClick={() => setCurrentImageIndex((currentImageIndex + 1) % images.length)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all" aria-label={loc === 'en' ? 'Next photo' : 'Foto siguiente'}>→</button>
+                                <button onClick={() => setCurrentImageIndex((slide - 1 + slides) % slides)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all" aria-label={loc === 'en' ? 'Previous photo' : 'Foto anterior'}>←</button>
+                                <button onClick={() => setCurrentImageIndex((slide + 1) % slides)} className="bg-black bg-opacity-30 text-white rounded-full p-2 hover:bg-opacity-50 transition-all" aria-label={loc === 'en' ? 'Next photo' : 'Foto siguiente'}>→</button>
                             </div>
                         )}
                     </div>
                     <div className="flex gap-2 overflow-x-auto">
                         {images.map((img, index) => (
-                            <ListingImage key={index} src={img} width={128} alt={`${titleWithBrand(item, loc)} (${index + 1}/${images.length})`} onClick={() => setCurrentImageIndex(index)} className={`w-20 h-20 flex-shrink-0 object-cover rounded-md cursor-pointer border-2 ${currentImageIndex === index ? 'border-purple-600' : 'border-transparent hover:border-gray-300'}`} />
+                            <ListingImage key={index} src={img} width={128} alt={`${titleWithBrand(item, loc)} (${index + 1}/${images.length})`} onClick={() => setCurrentImageIndex(index)} className={`w-20 h-20 flex-shrink-0 object-cover rounded-md cursor-pointer border-2 ${slide === index ? 'border-purple-600' : 'border-transparent hover:border-gray-300'}`} />
                         ))}
+                        {item.video && (
+                            <button type="button" onClick={() => setCurrentImageIndex(images.length)} aria-label={loc === 'en' ? 'Play video' : 'Ver video'} className={`w-20 h-20 flex-shrink-0 rounded-md border-2 bg-gray-900 text-white text-2xl ${showingVideo ? 'border-purple-600' : 'border-transparent hover:border-gray-300'}`}>{'\u25B6\uFE0E'}</button>
+                        )}
                     </div>
                 </div>
 

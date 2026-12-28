@@ -29,6 +29,7 @@ const PUBLIC = {
   'items/fitment-options': ['GET'], // the choices in the vehicle filter
   'items/get': ['GET'],
   'items/log-view': ['POST'], // analytics only
+  'upload/video': ['POST'],
   'search/log': ['POST'], // analytics only
   'users/get': ['GET'], // public profile
   reviews: ['GET'], // public reviews

@@ -19,7 +19,7 @@ const CONTENT = {
                 list: [
                     ['Account', 'cédula number, the name registered to it, profile name, email, phone, province and city, password, and optionally a profile photo and return policy.'],
                     ['Sign-up without a cédula', 'if you are not a Costa Rican national, your name, nationality, document number and a photo of your passport or other ID, which you send to us on WhatsApp. A Subasti admin compares it with your details and, on a video call, with your face before approving your account.'],
-                    ['Listings', 'titles, descriptions, details, prices and photos you publish.'],
+                    ['Listings', 'titles, descriptions, details, prices, photos and videos you publish.'],
                     ['Buying and selling', 'orders, bids, offers, claims and their reasons, reviews you write, reports you send about listings or accounts, delivery addresses, tracking information, and the SINPE Móvil number you say you paid from.'],
                     ['Saved details', 'delivery addresses and SINPE Móvil numbers you choose to save. For saved cards we keep only a reference to your record at our payment processor.'],
                     ['Seller payouts', "the account holder's name and the bank account (IBAN) or SINPE Móvil number where you want to be paid."],
@@ -50,7 +50,7 @@ const CONTENT = {
                 h: 'Services that receive your information',
                 p: ['We use these providers to run Subasti. Each receives what it needs for its task, and some process data outside Costa Rica.'],
                 list: [
-                    ['Vercel', 'hosts the website and stores uploaded photos.'],
+                    ['Vercel', 'hosts the website and stores uploaded photos and videos.'],
                     ['Neon', 'hosts our database.'],
                     ['Stripe', 'processes card payments and stores saved cards. You type your card number into Stripe\'s own form; it never reaches our servers.'],
                     ['ONVO', 'a Costa Rican payment processor that also processes card payments. You type your card number into ONVO\'s own secure form; it never reaches our servers. Whether a payment goes through Stripe or ONVO depends on which one we are using at that time.'],
@@ -105,7 +105,7 @@ const CONTENT = {
                 list: [
                     ['Cuenta', 'número de cédula, el nombre registrado a esa cédula, nombre de perfil, correo, teléfono, provincia y cantón, contraseña y, si lo desea, foto de perfil y política de devoluciones.'],
                     ['Registro sin cédula', 'si usted no es costarricense, su nombre, nacionalidad, número de documento y una foto de su pasaporte u otro documento de identidad, que nos envía por WhatsApp. Un administrador de Subasti lo compara con sus datos y, en una videollamada, con su rostro antes de aprobar su cuenta.'],
-                    ['Publicaciones', 'títulos, descripciones, detalles, precios y fotos que usted publica.'],
+                    ['Publicaciones', 'títulos, descripciones, detalles, precios, fotos y videos que usted publica.'],
                     ['Compras y ventas', 'pedidos, pujas, ofertas, reclamos y sus motivos, reseñas que escriba, reportes que envíe sobre publicaciones o cuentas, direcciones de entrega, información de rastreo y el número de SINPE Móvil desde el que indica haber pagado.'],
                     ['Datos guardados', 'direcciones de entrega y números de SINPE Móvil que decida guardar. De las tarjetas guardadas solo conservamos una referencia a su registro en nuestro procesador de pagos.'],
                     ['Pagos a vendedores', 'nombre del titular y la cuenta bancaria (IBAN) o número de SINPE Móvil donde desea recibir su dinero.'],
@@ -136,7 +136,7 @@ const CONTENT = {
                 h: 'Servicios que reciben su información',
                 p: ['Usamos estos proveedores para operar Subasti. Cada uno recibe lo que necesita para su tarea, y algunos tratan datos fuera de Costa Rica.'],
                 list: [
-                    ['Vercel', 'aloja el sitio web y almacena las fotos subidas.'],
+                    ['Vercel', 'aloja el sitio web y almacena las fotos y videos subidos.'],
                     ['Neon', 'aloja nuestra base de datos.'],
                     ['Stripe', 'procesa los pagos con tarjeta y almacena las tarjetas guardadas. Usted escribe el número en el formulario propio de Stripe; nunca llega a nuestros servidores.'],
                     ['ONVO', 'procesador de pagos costarricense que también procesa pagos con tarjeta. Usted escribe el número en el formulario seguro de ONVO; nunca llega a nuestros servidores. Que un pago pase por Stripe o por ONVO depende de cuál estemos usando en ese momento.'],

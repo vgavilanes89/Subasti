@@ -12,6 +12,7 @@ const OURS = ['api', 'src'].map((dir) => `${at(dir)}/`);
 const STAND_INS = {
   stripe: at('tests/support/stripe.mjs'),
   '@vercel/blob': at('tests/support/blob.mjs'),
+  '@vercel/blob/client': at('tests/support/blob-client.mjs'),
 };
 
 registerHooks({

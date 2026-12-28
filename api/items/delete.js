@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   }
 
   const sql = getSql();
-  const found = await sql`SELECT id, images FROM items WHERE id = ${id}`;
+  const found = await sql`SELECT id, images, video_url FROM items WHERE id = ${id}`;
   if (!found[0]) {
     return res.status(404).json({ error: 'Item not found' });
   }
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
   } else {
     await sql`DELETE FROM items WHERE id = ${id}`;
     await sql`DELETE FROM favorites WHERE item_id = ${id}`;
-    await deleteUnusedImages(sql, Array.isArray(found[0].images) ? found[0].images : []);
+    await deleteUnusedImages(sql, [...(Array.isArray(found[0].images) ? found[0].images : []), found[0].video_url]);
   }
 
   return res.status(200).json({ id, hidden: referenced });

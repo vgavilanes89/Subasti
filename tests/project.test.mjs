@@ -45,6 +45,8 @@ test('the content policy allows the services the site uses', () => {
   }
   assert.ok(policy['connect-src'].includes('https://api.stripe.com'));
   assert.ok(policy['img-src'].includes('https:') && policy['img-src'].includes('blob:'), 'listing photos and previews');
+  assert.ok(policy['connect-src'].includes('https://vercel.com'), 'video uploads go straight to storage');
+  assert.deepEqual(policy['media-src'], ["'self'", 'blob:', 'https://*.public.blob.vercel-storage.com'], 'listing videos, and reading one before upload');
 });
 
 test('any outside script the code loads is allowed by the policy', () => {

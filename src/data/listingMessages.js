@@ -26,6 +26,10 @@ const MESSAGES = {
         en: 'Something changed on this listing just now (for example, a new bid). Reload and try again.',
         es: 'Algo cambió en esta publicación hace un momento (por ejemplo, una nueva oferta). Recarga e intenta de nuevo.',
     },
+    INVALID_VIDEO: {
+        en: 'That video could not be saved. Remove it and add it again.',
+        es: 'No se pudo guardar ese video. Quítalo y agrégalo de nuevo.',
+    },
     BUY_NOW_TOO_LOW: {
         en: 'The Buy Now price must be at least 15% higher than the starting price.',
         es: 'El precio de Compra Inmediata debe ser al menos 15% más alto que el precio inicial.',

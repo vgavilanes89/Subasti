@@ -10,6 +10,7 @@ import { listingErrorText, MIN_LISTING_IMAGES } from '../data/listingMessages';
 import { PAYMENT_METHODS, paymentMethodLabel } from '../data/paymentMethods';
 import { EMAIL_NOT_CONFIRMED, emailNeededText } from '../data/emailConfirm';
 import { isBelowCardMinimum, cardMinimumText } from '../data/cardMinimum';
+import VideoUpload from '../components/VideoUpload';
 import FitmentEditor, { EMPTY_FITMENT, fitmentFormValid } from '../components/FitmentEditor';
 import { VEHICLE_CATEGORY } from '../data/vehicles';
 
@@ -55,6 +56,7 @@ const SellPage = ({ loc, categories }) => {
         reservePrice: '',
         auctionDuration: '7',
         images: [],
+        video: '',
         shippingShip: true,
         shippingLocal: false,
         shippingCost: '3000',
@@ -105,6 +107,7 @@ const SellPage = ({ loc, categories }) => {
                     // '' keeps the current end time.
                     auctionDuration: ended ? '7' : '',
                     images: item.images?.length ? item.images : [item.image].filter(Boolean),
+                    video: item.video || '',
                     shippingShip: item.shippingShip,
                     shippingLocal: item.shippingLocal,
                     shippingCost: item.shippingShip ? text(item.shippingCost) : prev.shippingCost,
@@ -135,6 +138,7 @@ const SellPage = ({ loc, categories }) => {
     const [isDragging, setIsDragging] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [uploadingImages, setUploadingImages] = useState(false);
+    const [uploadingVideo, setUploadingVideo] = useState(false);
     const fileInputRef = React.useRef(null);
 
     const L = loc === 'en' ? {
@@ -414,7 +418,7 @@ const SellPage = ({ loc, categories }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (submitting || uploadingImages) return;
+        if (submitting || uploadingImages || uploadingVideo) return;
         // Validation checks
         if (formData.title.trim().length < 10) {
             alert(L.titleLengthError);
@@ -800,8 +804,18 @@ const SellPage = ({ loc, categories }) => {
                             <p className="mt-3 text-sm text-red-600" role="alert">{L.errorMsg} ({formData.images.length}/{MIN_LISTING_IMAGES})</p>
                         )}
                     </FormSection>
-                    
-                    <button type="submit" disabled={submitting || uploadingImages} className="w-full bg-purple-600 text-white py-4 mt-6 rounded-lg font-semibold text-lg hover:bg-purple-700 transition-colors disabled:opacity-60">{submitting ? (isEdit ? L.saving : L.publishing) : (uploadingImages ? L.uploadingImages : (isEdit ? L.save : L.publish))}</button>
+
+                    <FormSection title="Video">
+                        <VideoUpload
+                            value={formData.video}
+                            userId={user.id}
+                            loc={loc}
+                            onChange={(video) => setFormData(prev => ({ ...prev, video }))}
+                            onBusy={setUploadingVideo}
+                        />
+                    </FormSection>
+
+                    <button type="submit" disabled={submitting || uploadingImages || uploadingVideo} className="w-full bg-purple-600 text-white py-4 mt-6 rounded-lg font-semibold text-lg hover:bg-purple-700 transition-colors disabled:opacity-60">{submitting ? (isEdit ? L.saving : L.publishing) : (uploadingImages ? L.uploadingImages : (isEdit ? L.save : L.publish))}</button>
                 </form>
             </div>
         </div>
