@@ -79,6 +79,17 @@ test('console.error becomes a report', async () => {
   assert.equal(events()[0].exception.values[0].value, 'Sending ONVO payouts failed: bad gateway');
 });
 
+test("Node's own notices are not reported as errors, other warnings still are", async () => {
+  watchConsoleErrors();
+  console.error('(node:8) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)');
+  console.error('(node:12) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(posts.length, 0);
+  console.error('(node:8) MaxListenersExceededWarning: Possible EventEmitter memory leak detected');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(posts.length, 1, 'a warning that can mean a bug');
+});
+
 test('a handler that crashes is reported and answered with a JSON 500', async () => {
   const sent = [];
   const res = {

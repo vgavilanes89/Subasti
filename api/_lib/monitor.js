@@ -145,6 +145,10 @@ export function reportError(error, { tags = {}, extra = {}, level = 'error' } = 
   return keepAlive(send);
 }
 
+// Node prints its own notices about features that are experimental or on the way
+// out through console.error. The host and libraries cause them; nothing failed.
+const RUNTIME_NOTICE = /^\(node:\d+\) (\[\w+\] )?(Experimental|Deprecation)Warning:/;
+
 // Makes every console.error also a report. The first Error among the arguments
 // supplies the stack; otherwise the text of the arguments is the message.
 let watching = false;
@@ -156,6 +160,7 @@ export function watchConsoleErrors() {
     original.apply(console, args);
     try {
       if (args[0] === 'Error report not sent:') return;
+      if (typeof args[0] === 'string' && RUNTIME_NOTICE.test(args[0])) return;
       const err = args.find((a) => a instanceof Error);
       const text = args.map((a) => (a instanceof Error ? a.message : typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
       reportError(err && args.length === 1 ? err : new Error(text), { extra: { where: 'console.error' } });
